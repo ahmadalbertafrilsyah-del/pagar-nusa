@@ -7,6 +7,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import { IconLeft, IconPlus, Spinner } from "@/components/icons";
 import { DEFAULT_FIELDS } from "@/lib/defaults";
 import { firebaseErrorMessage, getFormFields, saveFormFields, syncPublicData } from "@/lib/data";
+import { findKtaField } from "@/lib/kta";
 import { clearConfigCache } from "@/lib/hooks";
 import type { FieldType, FormField } from "@/lib/types";
 
@@ -18,21 +19,14 @@ function newFieldId(prefix: string) {
 
 export default function FormBuilderPage() {
   const [fields, setFields] = useState<FormField[] | null>(null);
-  const [initialSearchKey, setInitialSearchKey] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
 
-  const searchKey = (fs: FormField[]) =>
-    fs.filter((f) => f.showInSearch).map((f) => f.id).join("|");
-
   useEffect(() => {
     getFormFields()
-      .then((f) => {
-        setFields(f);
-        setInitialSearchKey(searchKey(f));
-      })
+      .then(setFields)
       .catch((e) => setMsg({ ok: false, text: firebaseErrorMessage(e) }));
   }, []);
 
@@ -99,15 +93,25 @@ export default function FormBuilderPage() {
       }));
       await saveFormFields(cleaned);
       clearConfigCache();
-      let text = "Formulir berhasil disimpan.";
-      if (searchKey(cleaned) !== initialSearchKey) {
-        const n = await syncPublicData(cleaned);
-        text += ` Data pencarian ${n} santri telah diperbarui.`;
-        setInitialSearchKey(searchKey(cleaned));
-      }
+      // Selalu perbarui data Cek Data agar isian kartu tanda pengenal (foto, angkatan, asal latihan) ikut terbaru
+      const n = await syncPublicData(cleaned);
+      const text = `Formulir berhasil disimpan. Data Cek Data ${n} anggota telah diperbarui.`;
       setFields(cleaned);
       setDirty(false);
       setMsg({ ok: true, text });
+    } catch (e) {
+      setMsg({ ok: false, text: firebaseErrorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resync = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const n = await syncPublicData(fields);
+      setMsg({ ok: true, text: `Data Cek Data ${n} anggota telah diperbarui.` });
     } catch (e) {
       setMsg({ ok: false, text: firebaseErrorMessage(e) });
     } finally {
@@ -119,7 +123,7 @@ export default function FormBuilderPage() {
     <>
       <PageHeader
         title="Formulir Pendataan Anggota"
-        description="Susun sendiri kolom isian pendataan. NIA dan Nama selalu ada karena dipakai fitur Cek Data."
+        description="Susun sendiri kolom isian pendataan. NIA, Nama, dan Pas Foto selalu ada karena dipakai fitur Cek Data."
         actions={
           <>
             <Link href="/admin/formulir" className="btn-ghost">
@@ -163,13 +167,13 @@ export default function FormBuilderPage() {
           ))}
         </div>
         <p className="mt-3 text-xs text-ink/55">
-          Kolom <b>NIA</b> dan <b>Nama Lengkap</b> adalah kolom inti dan tidak dapat dihapus. Data yang sudah masuk tidak
+          Kolom <b>NIA</b>, <b>Nama Lengkap</b>, dan <b>Pas Foto 3x4</b> adalah kolom inti dan tidak dapat dihapus. Data yang sudah masuk tidak
           hilang ketika sebuah kolom dihapus.
         </p>
         <button
           className="mt-3 text-xs font-semibold text-ink/55 underline hover:text-ink"
           onClick={() => {
-            if (confirm("Kosongkan formulir? Semua kolom selain NIA dan Nama akan dihapus dari susunan (data yang sudah masuk tetap aman).")) {
+            if (confirm("Kosongkan formulir? Semua kolom selain NIA, Nama, dan Pas Foto akan dihapus dari susunan (data yang sudah masuk tetap aman).")) {
               setFields(DEFAULT_FIELDS.map((f) => ({ ...f })));
               setOpenId(null);
               setDirty(true);
@@ -178,6 +182,22 @@ export default function FormBuilderPage() {
         >
           Kosongkan formulir
         </button>
+      </div>
+
+      <div className="mt-4 card p-4">
+        <p className="label">Kartu Tanda Pengenal di Cek Data</p>
+        <p className="text-sm leading-relaxed text-ink/65">
+          Hasil Cek Data tampil sebagai kartu berisi <b>Pas Foto</b>, <b>Nama Lengkap</b>, <b>NIA</b>, serta kolom berlabel{" "}
+          <b>Angkatan</b>{" "}
+          {findKtaField(fields, "angkatan") ? <span className="text-brand-700">(ditemukan)</span> : <span className="text-red-600">(belum ada)</span>} dan{" "}
+          <b>Asal Latihan</b>{" "}
+          {findKtaField(fields, "asalLatihan") ? <span className="text-brand-700">(ditemukan)</span> : <span className="text-red-600">(belum ada)</span>}.
+          Kolom-kolom ini otomatis ikut ditampilkan, dan data semua anggota diperbarui setiap kali formulir disimpan. Tombol di bawah melakukan pembaruan yang sama tanpa mengubah formulir.
+        </p>
+        <button className="btn-outline mt-3" onClick={resync} disabled={busy || dirty}>
+          {busy && <Spinner />} Perbarui Data Cek Data
+        </button>
+        {dirty && <p className="mt-1.5 text-xs text-amber-700">Simpan formulir terlebih dahulu.</p>}
       </div>
 
       {/* Bar simpan */}

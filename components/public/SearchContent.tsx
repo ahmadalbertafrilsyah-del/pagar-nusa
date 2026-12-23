@@ -4,12 +4,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import StatusBadge from "@/components/StatusBadge";
 import { IconDownload, IconForm, IconSearch, Spinner } from "@/components/icons";
 import { cloudinaryThumb, extractFileName } from "@/lib/cloudinary";
 import { findByNia, firebaseErrorMessage, formatValue, normalizeNia } from "@/lib/data";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { useFormFields } from "@/lib/hooks";
+import { isKtaField } from "@/lib/kta";
+import KartuAnggota from "./KartuAnggota";
 import type { PublicSantri } from "@/lib/types";
 
 type State =
@@ -51,8 +52,9 @@ export default function SearchContent() {
     }
   }, [initial, search]);
 
+  // Kolom tambahan yang diizinkan admin tampil di Cek Data, selain isian kartu
   const visibleFields = (fields ?? []).filter(
-    (f) => f.type !== "heading" && f.showInSearch && f.id !== "nia" && f.id !== "nama",
+    (f) => f.type !== "heading" && f.showInSearch && f.id !== "nia" && f.id !== "nama" && !isKtaField(f),
   );
 
   return (
@@ -114,24 +116,20 @@ export default function SearchContent() {
         </div>
       )}
 
-      {state.kind === "found" && (
-        <div className="card overflow-hidden">
-          <div className="flex flex-col gap-3 bg-brand-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex min-w-0 items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-700 text-2xl font-bold text-white">
-                {state.data.nama.charAt(0).toUpperCase() || "?"}
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-2xl leading-none font-bold break-words text-ink">{state.data.nama}</h2>
-                <p className="text-sm font-semibold text-brand-700">NIA {state.data.nia}</p>
-              </div>
-            </div>
-            <StatusBadge status={state.data.status} />
-          </div>
+      {state.kind === "found" && !fields && (
+        <div className="card flex items-center justify-center gap-3 p-8 text-ink/55">
+          <Spinner /> Menyiapkan tanda pengenal…
+        </div>
+      )}
+
+      {state.kind === "found" && fields && (
+        <div className="animate-rise space-y-4">
+          <KartuAnggota data={state.data} fields={fields} />
+
           {visibleFields.length > 0 && (
-            <dl className="divide-y divide-ink/10">
+            <dl className="card mx-auto max-w-[440px] divide-y divide-ink/10 overflow-hidden">
               {visibleFields.map((f) => (
-                <div key={f.id} className="grid grid-cols-5 gap-3 px-5 py-3.5 text-sm sm:px-6">
+                <div key={f.id} className="grid grid-cols-5 gap-3 px-4 py-3 text-sm sm:px-5">
                   <dt className="col-span-2 text-ink/55">{f.label}</dt>
                   <dd className="col-span-3 font-semibold break-words text-ink">
                     {f.type === "image" && state.data.data[f.id] ? (
@@ -159,7 +157,8 @@ export default function SearchContent() {
               ))}
             </dl>
           )}
-          <p className="border-t border-ink/10 px-5 py-3 text-xs text-ink/55 sm:px-6">
+
+          <p className="mx-auto max-w-[440px] text-center text-xs text-ink/55">
             Jika terdapat kesalahan data, silakan hubungi pengurus PR. Pagar Nusa PP. Darul Ma&apos;arif.
           </p>
         </div>

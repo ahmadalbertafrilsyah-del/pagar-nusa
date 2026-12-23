@@ -2,6 +2,7 @@
 
 import FileInput from "@/components/FileInput";
 import ImageInput from "@/components/admin/ImageInput";
+import { FOTO_FIELD_ID } from "@/lib/kta";
 import type { FormField } from "@/lib/types";
 
 /** Awalan nilai untuk pilihan "Lainnya" yang diisi teks bebas. */
@@ -49,6 +50,7 @@ export default function DynamicField({
     field.type === "scale" ||
     field.type === "file" ||
     field.id === "nia" ||
+    field.id === FOTO_FIELD_ID ||
     field.id === "nama";
   const describedBy = error ? `${id}_err` : field.helpText ? `${id}_help` : undefined;
   const common = {
@@ -64,6 +66,17 @@ export default function DynamicField({
   let control: React.ReactNode;
   switch (field.type) {
     case "image":
+      if (field.id === FOTO_FIELD_ID) {
+        control = (
+          <PasFotoInput
+            value={value}
+            onChange={onChange}
+            label={field.placeholder || "Unggah pas foto 3x4"}
+            disabled={disabled}
+          />
+        );
+        break;
+      }
       control = (
         <div className="max-w-xs">
           <ImageInput
@@ -175,7 +188,7 @@ export default function DynamicField({
     }
     case "radio":
       control = (
-        <div role="radiogroup" aria-labelledby={`${id}_lbl`} className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-labelledby={`${id}_lbl`} className="grid gap-2 sm:flex sm:flex-wrap">
           {(field.options ?? []).map((o) => {
             const checked = value === o;
             return (
@@ -195,9 +208,9 @@ export default function DynamicField({
                   disabled={disabled}
                   required={field.required}
                   onChange={() => onChange(o)}
-                  className="h-4 w-4 accent-brand-700"
+                  className="h-4 w-4 shrink-0 accent-brand-700"
                 />
-                {o}
+                <span className="min-w-0 break-words">{o}</span>
               </label>
             );
           })}
@@ -242,6 +255,9 @@ export default function DynamicField({
       <label id={`${id}_lbl`} htmlFor={nonFocusableLabel ? undefined : id} className="label">
         {field.label}
         {field.required && <span className="ml-0.5 text-red-500">*</span>}
+        {!field.required && field.id === FOTO_FIELD_ID && (
+          <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-[11px] font-semibold text-ink/55">Opsional</span>
+        )}
       </label>
       {control}
       {error ? (
@@ -318,7 +334,7 @@ function Pilihan({
         onChange={onChange}
         className="h-4 w-4 shrink-0 accent-brand-700"
       />
-      <span className="min-w-0">{children}</span>
+      <span className="min-w-0 break-words">{children}</span>
     </label>
   );
 }
@@ -340,7 +356,7 @@ function LainnyaInput({
 }) {
   return (
     <div
-      className={`col-span-full flex min-h-11 flex-wrap items-center gap-2.5 rounded-md border px-4 py-2 text-sm transition sm:flex-nowrap ${
+      className={`col-span-full flex min-h-11 basis-full flex-wrap items-center gap-2.5 rounded-md border px-4 py-2 text-sm transition sm:flex-nowrap ${
         aktif ? "border-brand-600 bg-brand-50 ring-2 ring-brand-600/20" : "border-ink/20 bg-white"
       }`}
     >
@@ -365,3 +381,64 @@ function LainnyaInput({
     </div>
   );
 }
+
+/** Unggah pas foto 3x4 beserta ketentuannya (latar merah, seragam Pagar Nusa). */
+function PasFotoInput({
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-4 rounded-lg border border-ink/10 bg-paper/50 p-3.5 sm:flex-row sm:items-start sm:p-4">
+      <div className="mx-auto w-36 shrink-0 sm:mx-0 sm:w-32">
+        <ImageInput
+          value={value}
+          onChange={onChange}
+          scope="formulir"
+          maxDim={1000}
+          quality={0.85}
+          aspect="aspect-[3/4]"
+          label={label}
+          disabled={disabled}
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start gap-3">
+          <ContohPasFoto />
+          <div className="min-w-0 text-sm">
+            <p className="font-bold text-ink">Ketentuan pas foto</p>
+            <ul className="mt-1.5 space-y-1 text-ink/70">
+              <li className="flex gap-2"><Titik /><span>Ukuran 3x4, posisi tegak (portrait)</span></li>
+              <li className="flex gap-2"><Titik /><span>Latar belakang <b className="text-red-700">merah</b></span></li>
+              <li className="flex gap-2"><Titik /><span>Memakai seragam Pagar Nusa sesuai AD/ART</span></li>
+              <li className="flex gap-2"><Titik /><span>Wajah terlihat jelas, menghadap ke depan</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Ilustrasi contoh pas foto berlatar merah. */
+function ContohPasFoto() {
+  return (
+    <figure className="shrink-0 text-center">
+      <svg viewBox="0 0 30 40" className="h-16 w-12 rounded-[3px] shadow-sm ring-1 ring-black/10" aria-hidden>
+        <rect width="30" height="40" fill="#c8102e" />
+        <circle cx="15" cy="15" r="6.2" fill="#f1c9a5" />
+        <path d="M3 40c0-9 5.4-13.5 12-13.5S27 31 27 40Z" fill="#111" />
+        <path d="M12.2 26.8 15 32l2.8-5.2" fill="none" stroke="#efc842" strokeWidth="1.1" />
+      </svg>
+      <figcaption className="mt-1 text-[10px] font-semibold text-ink/50">Contoh</figcaption>
+    </figure>
+  );
+}
+
+const Titik = () => <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-600" />;

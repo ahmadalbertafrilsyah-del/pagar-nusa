@@ -194,7 +194,7 @@ export default function FieldEditor({
               <Toggle
                 label={f.id === "nia" ? "Wajib diisi (jika dimatikan, anggota tanpa NIA tidak bisa memakai Cek Data)" : "Wajib diisi"}
                 checked={f.required}
-                disabled={f.locked && f.id !== "nia"}
+                disabled={f.locked && f.id === "nama"}
                 onChange={(v) => onChange({ required: v })}
               />
               {searchToggle && (

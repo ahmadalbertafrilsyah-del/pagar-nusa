@@ -69,4 +69,14 @@ export const DEFAULT_FIELDS: FormField[] = [
     showInSearch: true,
     locked: true,
   },
+  {
+    id: "foto",
+    label: "Pas Foto 3x4",
+    type: "image",
+    required: false,
+    placeholder: "Unggah pas foto 3x4",
+    helpText: "Tidak wajib. Boleh dikosongkan bila belum memiliki pas foto.",
+    showInSearch: true,
+    locked: true,
+  },
 ];

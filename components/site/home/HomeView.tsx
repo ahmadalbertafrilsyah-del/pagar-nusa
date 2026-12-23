@@ -39,10 +39,10 @@ export default function HomeView() {
 
   return (
     <>
-    <div className="mx-auto max-w-6xl px-4 pt-5 pb-14 sm:pt-6">
+    <div className="mx-auto max-w-6xl px-3 pt-3 pb-12 sm:px-4 sm:pt-6 sm:pb-14">
       {/* Hero Utama Organisasi */}
       {!s ? (
-        <div className="h-[320px] animate-pulse rounded-2xl bg-paper-2 sm:h-[400px]" />
+        <div className="h-[440px] animate-pulse rounded-2xl bg-paper-2 sm:h-[400px]" />
       ) : (
         <Welcome s={s} />
       )}
@@ -58,7 +58,7 @@ export default function HomeView() {
       )}
 
       {/* Konten utama + sidebar */}
-      <div className="mt-10 grid gap-10 lg:grid-cols-3">
+      <div className="mt-8 grid gap-10 px-1 sm:mt-10 sm:px-0 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {/* Bagian Berita Terbaru (selalu tampil untuk berita yang dipublish) */}
           <section aria-label="Berita terbaru">
@@ -176,13 +176,13 @@ function Welcome({ s }: { s: SiteSettings }) {
       <div className="h-1 w-full bg-gradient-to-r from-brand-500 via-gold-400 to-brand-600" />
 
       {/* Konten utama hero */}
-      <div className="relative grid items-center gap-8 px-6 pt-8 pb-8 sm:px-10 sm:pt-12 sm:pb-10 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-14">
+      <div className="relative grid items-center gap-6 px-5 pt-6 pb-7 sm:gap-8 sm:px-10 sm:pt-12 sm:pb-10 lg:grid-cols-12 lg:gap-6 lg:px-12 lg:py-14">
         {/* Kolom Teks */}
-        <div className="lg:col-span-7">
+        <div className="order-2 text-center lg:order-1 lg:text-left lg:col-span-7">
           {/* Lencana atas */}
-          <div className="animate-rise inline-flex flex-wrap items-center gap-2 rounded-full border border-gold-400/35 bg-white/[0.07] px-3.5 py-1.5 backdrop-blur-md">
+          <div className="animate-rise inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-gold-400/35 bg-white/[0.07] px-3.5 py-1.5 backdrop-blur-md">
             <span className="h-2 w-2 rounded-full bg-gold-400 shadow-[0_0_10px_#efc842]" />
-            <span className="text-[11px] font-extrabold tracking-[0.18em] text-gold-300 uppercase">
+            <span className="text-[10px] font-extrabold tracking-[0.16em] text-gold-300 uppercase sm:text-[11px] sm:tracking-[0.18em]">
               {s.namaOrganisasi}
             </span>
             <span className="hidden text-white/30 sm:inline">|</span>
@@ -192,28 +192,28 @@ function Welcome({ s }: { s: SiteSettings }) {
           </div>
 
           {/* Judul Utama: PAGAR NUSA */}
-          <h1 className="mt-4 animate-rise bg-gradient-to-b from-white via-white to-gold-300/90 bg-clip-text text-4xl leading-[1.03] font-black tracking-tight text-transparent drop-shadow-sm [animation-delay:80ms] sm:text-6xl lg:text-[4.25rem]">
+          <h1 className="mt-4 animate-rise bg-gradient-to-b from-white via-white to-gold-300/90 bg-clip-text text-4xl leading-[1.03] font-black tracking-tight text-transparent drop-shadow-sm [animation-delay:80ms] min-[380px]:text-5xl sm:text-6xl lg:text-[4.25rem]">
             {heroJudul || "PAGAR NUSA"}
           </h1>
 
           {/* Garis aksen emas + Subjudul Pondok */}
-          <div className="mt-3 flex animate-rise items-center gap-3 [animation-delay:140ms]">
-            <span className="h-1 w-10 shrink-0 rounded-full bg-gold-400" />
-            <p className="text-lg font-bold tracking-wide text-gold-300 sm:text-2xl">
+          <div className="mt-3 flex animate-rise items-center justify-center gap-2.5 [animation-delay:140ms] sm:gap-3 lg:justify-start">
+            <span className="h-1 w-5 shrink-0 rounded-full bg-gold-400 sm:w-10" />
+            <p className="text-base font-bold tracking-wide text-balance text-gold-300 sm:text-2xl">
               {s.subjudul}
             </p>
           </div>
 
           {/* Deskripsi */}
-          <p className="mt-4 max-w-xl animate-rise text-[15px] leading-relaxed text-white/80 [animation-delay:200ms] sm:text-base">
+          <p className="mx-auto mt-4 max-w-xl animate-rise text-[15px] leading-relaxed text-pretty text-white/80 lg:mx-0 [animation-delay:200ms] sm:text-base">
             {s.deskripsi}
           </p>
 
           {/* Tombol Aksi */}
-          <div className="mt-7 flex animate-rise flex-wrap items-center gap-3 [animation-delay:260ms]">
+          <div className="mt-6 grid animate-rise grid-cols-2 gap-2.5 [animation-delay:260ms] sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-3 lg:justify-start">
             <Link
               href="/formulir/anggota"
-              className="btn-gold group relative overflow-hidden px-5 py-3 font-bold shadow-lg shadow-gold-500/20"
+              className="btn-gold group relative col-span-2 overflow-hidden px-5 py-3 text-[15px] font-bold shadow-lg shadow-gold-500/20 sm:text-sm"
             >
               <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-shine bg-white/45" />
               Daftar Anggota
@@ -221,13 +221,14 @@ function Welcome({ s }: { s: SiteSettings }) {
             </Link>
             <Link
               href="/profil"
-              className="btn border border-white/25 bg-white/10 px-5 py-3 text-white backdrop-blur-sm hover:border-white/45 hover:bg-white/18"
+              className="btn border border-white/25 bg-white/10 px-3 py-3 text-white backdrop-blur-sm hover:border-white/45 hover:bg-white/18 sm:px-5"
             >
-              Profil &amp; Struktural
+              <span className="sm:hidden">Profil</span>
+              <span className="hidden sm:inline">Profil &amp; Struktural</span>
             </Link>
             <Link
               href="/cek-data"
-              className="btn border border-transparent px-3.5 py-3 text-white/80 hover:bg-white/8 hover:text-white"
+              className="btn border border-white/15 px-3 py-3 text-white/85 hover:bg-white/8 hover:text-white sm:border-transparent sm:px-3.5"
             >
               <IconSearch width={17} height={17} className="text-gold-300" />
               Cek NIA
@@ -236,29 +237,29 @@ function Welcome({ s }: { s: SiteSettings }) {
         </div>
 
         {/* Kolom Medali Lambang */}
-        <div className="relative mx-auto flex items-center justify-center lg:col-span-5">
-          <div className="relative flex h-56 w-56 items-center justify-center sm:h-72 sm:w-72 lg:h-80 lg:w-80">
+        <div className="relative order-1 mx-auto flex items-center justify-center lg:order-2 lg:col-span-5">
+          <div className="relative flex h-40 w-40 items-center justify-center sm:h-60 sm:w-60 lg:h-80 lg:w-80">
             {/* Cincin orbit putus-putus emas berputar halus */}
             <div className="pointer-events-none absolute inset-0 animate-spin-slow rounded-full border border-dashed border-gold-400/35" />
             {/* Cincin kaca dalam */}
-            <div className="pointer-events-none absolute inset-4 rounded-full border border-white/15 bg-gradient-to-b from-white/[0.09] to-white/[0.02] shadow-inner backdrop-blur-xs" />
+            <div className="pointer-events-none absolute inset-3 rounded-full border sm:inset-4 border-white/15 bg-gradient-to-b from-white/[0.09] to-white/[0.02] shadow-inner backdrop-blur-xs" />
             {/* Cahaya emas di belakang logo */}
             <div className="pointer-events-none absolute inset-10 rounded-full bg-gold-400/20 blur-2xl" />
 
             <Image
               src={logoPNDarma}
               alt="Lambang Pagar Nusa Pondok Pesantren Darul Ma'arif"
-              sizes="(max-width: 640px) 180px, 260px"
+              sizes="(max-width: 640px) 128px, 260px"
               preload
-              className="relative z-10 h-44 w-44 animate-float object-contain drop-shadow-[0_18px_32px_rgba(0,0,0,0.55)] sm:h-56 sm:w-56 lg:h-64 lg:w-64"
+              className="relative z-10 h-32 w-32 animate-float object-contain drop-shadow-[0_18px_32px_rgba(0,0,0,0.55)] sm:h-44 sm:w-44 lg:h-64 lg:w-64"
             />
           </div>
         </div>
       </div>
 
       {/* Bar Pilar Nilai di Bawah Hero */}
-      <div className="relative border-t border-white/10 bg-black/25 px-6 py-3.5 backdrop-blur-md sm:px-10 lg:px-12">
-        <div className="grid gap-3 text-xs text-white/80 sm:grid-cols-3 sm:gap-6">
+      <div className="relative border-t border-white/10 bg-black/25 px-5 py-3.5 backdrop-blur-md sm:px-10 lg:px-12">
+        <div className="grid gap-2.5 text-xs text-white/80 sm:grid-cols-3 sm:gap-6">
           <div className="flex items-center gap-2.5">
             <IconShield width={16} height={16} className="shrink-0 text-gold-400" />
             <span>

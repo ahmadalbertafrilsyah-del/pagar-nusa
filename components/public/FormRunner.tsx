@@ -234,7 +234,7 @@ export default function FormRunner() {
   return (
     <div className="relative">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-brand-50 to-transparent" />
-      <div ref={topRef} className="relative mx-auto max-w-3xl scroll-mt-28 px-4 py-6 sm:py-8">
+      <div ref={topRef} className="relative mx-auto max-w-3xl scroll-mt-28 px-3 py-5 sm:px-4 sm:py-8">
         <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-ink/45 uppercase">
           <Link href="/" className="hover:text-brand-700">Beranda</Link>
           <span>/</span>
@@ -248,7 +248,7 @@ export default function FormRunner() {
           ) : (
             <div className="h-3 bg-gradient-to-r from-brand-700 via-brand-500 to-gold-400" />
           )}
-          <div className="p-5 sm:p-7">
+          <div className="p-4 sm:p-7">
             <div className="flex flex-wrap gap-1.5">
               <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase ${f.buka ? "bg-brand-100 text-brand-800" : "bg-red-50 text-red-700"}`}>
                 {f.buka ? "Pendaftaran dibuka" : "Pendaftaran ditutup"}
@@ -323,7 +323,7 @@ export default function FormRunner() {
 
             <div key={step} className="card animate-rise overflow-hidden">
               <div className="h-1 bg-brand-600" />
-              <div className="p-5 sm:p-7">
+              <div className="p-4 sm:p-7">
                 {cur.kind === "bagian" && (() => {
                   const b = f.bagian[cur.index];
                   return (
@@ -536,7 +536,7 @@ export default function FormRunner() {
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-ink/10 bg-paper/60 px-5 py-4 sm:px-7">
+              <div className="flex items-center justify-between gap-3 border-t border-ink/10 bg-paper/60 px-4 py-3.5 sm:px-7 sm:py-4">
                 {step > 0 ? (
                   <button type="button" className="btn-ghost" onClick={kembali} disabled={sending}>
                     <IconLeft width={18} height={18} /> Kembali
@@ -544,7 +544,7 @@ export default function FormRunner() {
                 ) : (
                   <span />
                 )}
-                <button type="submit" className="btn-primary min-w-36" disabled={sending}>
+                <button type="submit" className="btn-primary min-w-36 flex-1 sm:flex-none" disabled={sending}>
                   {sending ? (
                     <><Spinner /> Mengirim…</>
                   ) : last ? (

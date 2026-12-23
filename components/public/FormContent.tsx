@@ -117,8 +117,8 @@ export default function FormContent() {
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="card p-5 sm:p-8">
-      <p className="mb-6 rounded-md bg-paper px-4 py-3 text-sm text-ink/70">
+    <form onSubmit={onSubmit} noValidate className="card p-4 shadow-sm sm:p-8">
+      <p className="mb-5 rounded-md bg-paper px-3.5 py-2.5 text-sm text-ink/70 sm:mb-6 sm:px-4 sm:py-3">
         Kolom bertanda <span className="font-bold text-red-500">*</span> wajib diisi.
       </p>
       <div className="grid gap-5 sm:grid-cols-2">

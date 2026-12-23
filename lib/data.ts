@@ -14,6 +14,7 @@ import {
 import { deleteFromCloudinary } from "./cloudinary";
 import { db } from "./firebase";
 import { DEFAULT_FIELDS, DEFAULT_SETTINGS } from "./defaults";
+import { FOTO_FIELD_ID, isKtaField } from "./kta";
 import type {
   FieldValues,
   FormField,
@@ -72,15 +73,24 @@ export function ensureCoreFields(fields: FormField[]): FormField[] {
   const result = [...fields];
   for (const core of DEFAULT_FIELDS.filter((f) => f.locked)) {
     const idx = result.findIndex((f) => f.id === core.id);
-    if (idx === -1) result.unshift({ ...core });
-    // NIA boleh diatur wajib / tidak; Nama selalu wajib
-    else
-      result[idx] = {
-        ...result[idx],
-        type: core.type,
-        required: core.id === "nia" ? result[idx].required !== false : true,
-        locked: true,
-      };
+    if (idx === -1) {
+      if (core.id === FOTO_FIELD_ID) {
+        // Kolom foto ditambahkan tepat setelah NIA / Nama, bukan di paling atas
+        const after = Math.max(result.findIndex((f) => f.id === "nia"), result.findIndex((f) => f.id === "nama"));
+        result.splice(after + 1, 0, { ...core });
+      } else result.unshift({ ...core });
+      continue;
+    }
+    const cur = result[idx];
+    result[idx] = {
+      ...cur,
+      type: core.type,
+      // NIA bawaannya wajib & foto bawaannya tidak wajib (keduanya bisa diatur admin); Nama selalu wajib
+      required: core.id === "nia" ? cur.required !== false : core.id === FOTO_FIELD_ID ? cur.required === true : true,
+      // Foto selalu tampil di Cek Data karena dipakai kartu tanda pengenal
+      showInSearch: core.id === FOTO_FIELD_ID ? true : cur.showInSearch,
+      locked: true,
+    };
   }
   return result;
 }
@@ -102,7 +112,8 @@ const toDate = (v: unknown): Date | null => (v instanceof Timestamp ? v.toDate()
 function publicSubset(fields: FormField[], data: FieldValues): FieldValues {
   const out: FieldValues = {};
   for (const f of fields) {
-    if (f.type === "heading" || !f.showInSearch) continue;
+    // Kolom kartu tanda pengenal (foto, angkatan, asal latihan) selalu ikut
+    if (f.type === "heading" || !(f.showInSearch || isKtaField(f))) continue;
     if (f.id === "nia" || f.id === "nama") continue;
     if (data[f.id]) out[f.id] = data[f.id];
   }

@@ -116,16 +116,16 @@ function HeaderView({ pathname }: { pathname: string }) {
     <>
       {/* Kop */}
       <div className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur-md transition-shadow duration-300 lg:static lg:border-b-0 lg:bg-white ${scrolled ? "border-transparent shadow-md shadow-ink/5" : "border-ink/10"}`}>
-        <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-3 px-4 lg:h-[92px] lg:gap-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:h-[92px] lg:gap-4">
           <Link href="/" className="group flex min-w-0 items-center gap-3" aria-label="Beranda PR. Pagar Nusa PP. Darul Ma'arif">
-            <Logos size={26} className="shrink-0 gap-0.5 transition-transform duration-500 group-hover:scale-[1.03] lg:hidden" preload />
+            <Logos size={28} className="shrink-0 gap-0.5 transition-transform duration-500 group-hover:scale-[1.03] lg:hidden" preload />
             <Logos size={46} className="hidden gap-1.5 transition-transform duration-500 group-hover:scale-[1.03] lg:flex" preload />
             <span className="min-w-0 border-l border-ink/15 pl-3 leading-tight">
-              <span className="block text-[9px] leading-[1.2] font-bold tracking-[0.03em] text-gold-600 uppercase lg:text-[11px] lg:tracking-[0.12em]">
+              <span className="hidden text-[10px] leading-[1.2] font-bold tracking-[0.03em] text-gold-600 uppercase lg:block lg:text-[11px] lg:tracking-[0.12em]">
                 Pencak Silat Nahdlatul Ulama
               </span>
-              <span className="block truncate text-[15px] font-bold text-brand-800 lg:hidden">PR. Pagar Nusa</span>
-              <span className="block truncate text-[11px] text-ink/60 lg:hidden">PP. Darul Ma&apos;arif</span>
+              <span className="block truncate text-base font-bold text-brand-800 sm:text-[15px] lg:hidden">PR. Pagar Nusa</span>
+              <span className="block truncate text-xs text-ink/60 lg:hidden">PP. Darul Ma&apos;arif</span>
               <span className="hidden text-lg font-bold text-brand-800 lg:block">Pimpinan Rayon Pagar Nusa</span>
               <span className="hidden text-[13px] text-ink/65 lg:block">Pondok Pesantren Darul Ma&apos;arif</span>
             </span>

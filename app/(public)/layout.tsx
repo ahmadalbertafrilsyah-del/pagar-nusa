@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { SiteHeader, SiteHeaderFallback } from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import BackToTop from "@/components/site/BackToTop";
+import { BottomNav, BottomNavFallback } from "@/components/site/BottomNav";
 import { socialLinks } from "@/components/site/social";
 import { getServerSiteSettings, resolveBaseUrl } from "@/lib/server-seo";
 
@@ -76,6 +77,9 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
       <main className="flex-1">{children}</main>
       <SiteFooter />
       <BackToTop />
+      <Suspense fallback={<BottomNavFallback />}>
+        <BottomNav />
+      </Suspense>
     </>
   );
 }
