@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// Aturan keamanan Firestore untuk website Pagar Nusa Rayon PP. Darul Ma'arif.
+// Salin isi file ini ke Firebase Console > Firestore Database > Rules, lalu Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function formIsOpen() {
+      let site = /databases/$(database)/documents/config/site;
+      return !exists(site) || get(site).data.get('formOpen', true) == true;
+    }
+
+    // Daftar admin. Dibuat manual lewat Firebase Console: admins/{UID}
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Pengaturan homepage & susunan formulir: dibaca publik, diubah admin.
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Portal berita: publik hanya bisa membaca berita yang sudah terbit.
+    match /berita/{id} {
+      allow get: if resource == null || resource.data.published == true || isAdmin();
+      allow list: if resource.data.published == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Dokumentasi kegiatan (album) beserta foto-fotonya.
+    match /kegiatan/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /foto/{fotoId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+
+    // "Kata Mereka": siapa saja boleh mengirim (status menunggu), tampil setelah disetujui admin.
+    match /testimoni/{id} {
+      allow read: if resource.data.status == 'tampil' || isAdmin();
+      allow update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        request.resource.data.keys().hasOnly(['nama', 'peran', 'kata', 'foto', 'status', 'createdAt'])
+        && request.resource.data.status == 'menunggu'
+        && request.resource.data.nama is string
+        && request.resource.data.nama.size() > 1 && request.resource.data.nama.size() <= 80
+        && request.resource.data.peran is string && request.resource.data.peran.size() <= 80
+        && request.resource.data.kata is string
+        && request.resource.data.kata.size() >= 10 && request.resource.data.kata.size() <= 400
+        && request.resource.data.foto is string && request.resource.data.foto.size() <= 150000
+        && request.resource.data.createdAt == request.time
+      );
+    }
+
+    // Formulir pendaftaran per kegiatan. Draf (tampil == false) hanya terlihat admin.
+    match /formulir/{formId} {
+      allow get: if resource == null || resource.data.tampil == true || isAdmin();
+      allow list: if resource.data.tampil == true || isAdmin();
+      allow write: if isAdmin();
+
+      // Jawaban peserta: publik hanya boleh MENGIRIM, tidak bisa membaca / mengubah.
+      match /respon/{responId} {
+        allow read, update, delete: if isAdmin();
+        allow create: if isAdmin() || (
+          get(/databases/$(database)/documents/formulir/$(formId)).data.tampil == true
+          && get(/databases/$(database)/documents/formulir/$(formId)).data.buka == true
+          && request.resource.data.keys().hasOnly(['data', 'kategori', 'nominal', 'metode', 'bukti', 'statusBayar', 'createdAt'])
+          && request.resource.data.data is map
+          && request.resource.data.data.size() <= 200
+          && request.resource.data.kategori in ['', 'internal', 'eksternal']
+          && request.resource.data.nominal is int
+          && request.resource.data.nominal >= 0 && request.resource.data.nominal <= 100000000
+          && request.resource.data.metode in ['', 'tunai', 'transfer', 'qris']
+          && request.resource.data.bukti is string && request.resource.data.bukti.size() <= 600
+          && request.resource.data.statusBayar in ['Gratis', 'Menunggu Konfirmasi']
+          && request.resource.data.createdAt == request.time
+        );
+      }
+    }
+
+    // Data lengkap santri (privat). Publik hanya boleh MENAMBAH data baru.
+    match /santri/{nia} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        formIsOpen()
+        && request.resource.data.keys().hasOnly(['nia', 'nama', 'data', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.nia == nia
+        && request.resource.data.nama is string
+        && request.resource.data.nama.size() > 0
+        && request.resource.data.data is map
+        && request.resource.data.status == 'Menunggu Verifikasi'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+      );
+    }
+
+    // Ringkasan data untuk pencarian NIA. Publik hanya boleh "get" per NIA (tidak bisa melihat daftar).
+    match /publik/{nia} {
+      allow get: if true;
+      allow list, update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        request.resource.data.keys().hasOnly(['nia', 'nama', 'data', 'status', 'updatedAt'])
+        && request.resource.data.nia == nia
+        && request.resource.data.data is map
+        && request.resource.data.status == 'Menunggu Verifikasi'
+        && request.resource.data.updatedAt == request.time
+        && !exists(/databases/$(database)/documents/santri/$(nia))
+        && existsAfter(/databases/$(database)/documents/santri/$(nia))
+      );
+    }
+  }
+}

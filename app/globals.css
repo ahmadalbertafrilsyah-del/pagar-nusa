@@ -1,26 +1,258 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif-face), Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  /* Hijau NU */
+  --color-brand-50: #eef7f1;
+  --color-brand-100: #d6ecdd;
+  --color-brand-200: #acd8bb;
+  --color-brand-300: #78bd90;
+  --color-brand-400: #43a065;
+  --color-brand-500: #1f874a;
+  --color-brand-600: #10753d;
+  --color-brand-700: #0d6b38;
+  --color-brand-800: #0b5a2f;
+  --color-brand-900: #0a4a28;
+  --color-brand-950: #052a16;
+  /* Emas (aksen, dipakai seperlunya) */
+  --color-gold-300: #f6dd8c;
+  --color-gold-400: #efc842;
+  --color-gold-500: #d7a812;
+  --color-gold-600: #a97f06;
+  /* Netral */
+  --color-ink: #1c1f1d;
+  --color-ink-2: #2a2e2b;
+  --color-paper: #f4f5f4;
+  --color-paper-2: #e6e9e7;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-rise: rise 0.5s var(--ease-out-expo) both;
+  --animate-fade: fade 0.6s ease both;
+  --animate-marquee: marquee 60s linear infinite;
+  --animate-marquee-rev: marquee-rev 60s linear infinite;
+  --animate-kenburns: kenburns 18s ease-in-out infinite alternate;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-shine: shine 6s ease-in-out infinite;
+  --animate-spin-slow: spin 38s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes marquee-rev {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes kenburns {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.12) translate(-1.5%, -1%);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-12px) rotate(3deg);
+    }
+  }
+  @keyframes shine {
+    0%,
+    60% {
+      transform: translateX(-120%) skewX(-20deg);
+    }
+    100% {
+      transform: translateX(320%) skewX(-20deg);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+/* Sembunyikan scrollbar, halaman tetap bisa di-scroll */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-white font-sans text-ink antialiased;
+}
+
+::selection {
+  @apply bg-brand-100 text-brand-900;
+}
+
+/* ---------- Komponen dasar ---------- */
+
+@utility card {
+  @apply rounded-md border border-ink/10 bg-white;
+}
+
+@utility label {
+  @apply mb-1.5 block text-sm font-semibold text-ink/80;
+}
+
+@utility input {
+  @apply block w-full rounded-md border border-ink/20 bg-white px-3.5 py-3 text-base text-ink outline-none transition placeholder:text-ink/40 focus:border-brand-600 focus:ring-3 focus:ring-brand-600/15 disabled:bg-paper disabled:text-ink/50;
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-brand-700 text-white hover:bg-brand-800;
+}
+
+@utility btn-gold {
+  @apply btn bg-gold-400 text-ink hover:bg-gold-300;
+}
+
+@utility btn-outline {
+  @apply btn border border-ink/20 bg-white text-ink hover:border-ink/40 hover:bg-paper;
+}
+
+@utility btn-danger {
+  @apply btn bg-red-700 text-white hover:bg-red-800;
+}
+
+@utility btn-ghost {
+  @apply btn text-ink/70 hover:bg-ink/5;
+}
+
+/* Judul bagian ala portal berita: teks tebal dengan garis hijau di bawah */
+@utility section-title {
+  @apply relative inline-block pb-2 text-lg font-bold tracking-wide text-ink uppercase after:absolute after:bottom-[-1px] after:left-0 after:h-[3px] after:w-full after:origin-left after:bg-brand-700 after:transition-transform after:duration-700 after:ease-out-expo;
+}
+
+/* garis judul bagian "tumbuh" saat muncul di layar */
+.reveal .section-title::after {
+  transform: scaleX(0);
+  transition-delay: 200ms;
+}
+.reveal.is-in .section-title::after {
+  transform: scaleX(1);
+}
+
+/* Konten muncul halus saat di-scroll (components/site/Reveal.tsx) */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s var(--ease-out-expo);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .animate-rise,
+  .animate-fade,
+  .animate-kenburns,
+  .animate-float,
+  .animate-shine,
+  .animate-spin-slow,
+  .pn-pin-pulse {
+    animation: none !important;
+  }
+  .animate-marquee,
+  .animate-marquee-rev {
+    animation-duration: 240s !important;
+  }
+}
+
+/* ---------- Penanda peta Leaflet ---------- */
+.pn-pin {
+  position: relative;
+}
+.pn-pin-dot {
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  background: var(--color-brand-700);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+.pn-pin-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgb(13 107 56 / 0.35);
+  animation: pn-pulse 2s ease-out infinite;
+}
+@keyframes pn-pulse {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+.leaflet-container {
+  font-family: inherit;
 }
