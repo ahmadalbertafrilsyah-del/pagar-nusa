@@ -30,8 +30,9 @@ export function normalizeNia(raw: string): string {
   return raw.replace(/\s+/g, "").toUpperCase();
 }
 
-export function validateNia(nia: string): string | null {
-  if (!nia) return "NIA wajib diisi.";
+/** Validasi NIA; bila `required` false, NIA kosong dianggap sah. */
+export function validateNia(nia: string, required = true): string | null {
+  if (!nia) return required ? "NIA wajib diisi." : null;
   if (nia.length < 3) return "NIA terlalu pendek.";
   if (nia.length > 40) return "NIA terlalu panjang.";
   if (!/^[A-Z0-9.\-_]+$/.test(nia))
@@ -52,12 +53,34 @@ export async function saveSiteSettings(s: SiteSettings): Promise<void> {
 
 /* --------------------------------------------------------- Form config --- */
 
+/** Apakah kolom NIA diwajibkan menurut susunan formulir. */
+export function isNiaRequired(fields: FormField[]): boolean {
+  return fields.find((f) => f.id === "nia")?.required !== false;
+}
+
+/**
+ * ID dokumen anggota: NIA bila diisi. Anggota tanpa NIA memakai ID acak berawalan
+ * huruf kecil "a-" sehingga tidak mungkin bentrok dengan NIA (yang selalu huruf besar).
+ */
+function newAnonId(): string {
+  return "a-" + doc(collection(db(), "santri")).id;
+}
+
+export const isAnonId = (id: string) => id.startsWith("a-");
+
 export function ensureCoreFields(fields: FormField[]): FormField[] {
   const result = [...fields];
   for (const core of DEFAULT_FIELDS.filter((f) => f.locked)) {
     const idx = result.findIndex((f) => f.id === core.id);
     if (idx === -1) result.unshift({ ...core });
-    else result[idx] = { ...result[idx], type: core.type, required: true, locked: true };
+    // NIA boleh diatur wajib / tidak; Nama selalu wajib
+    else
+      result[idx] = {
+        ...result[idx],
+        type: core.type,
+        required: core.id === "nia" ? result[idx].required !== false : true,
+        locked: true,
+      };
   }
   return result;
 }
@@ -98,12 +121,14 @@ export async function submitSantri(fields: FormField[], values: FieldValues): Pr
   const nama = (values.nama ?? "").trim();
   const data: FieldValues = { ...values, nia, nama };
 
-  const existing = await getDoc(doc(db(), "publik", nia));
-  if (existing.exists()) throw new NiaTerdaftarError();
+  if (nia) {
+    const existing = await getDoc(doc(db(), "publik", nia));
+    if (existing.exists()) throw new NiaTerdaftarError();
+  }
 
   const status: StatusSantri = "Menunggu Verifikasi";
   const batch = writeBatch(db());
-  batch.set(doc(db(), "santri", nia), {
+  batch.set(doc(db(), "santri", nia || newAnonId()), {
     nia,
     nama,
     data,
@@ -111,13 +136,16 @@ export async function submitSantri(fields: FormField[], values: FieldValues): Pr
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
-  batch.set(doc(db(), "publik", nia), {
-    nia,
-    nama,
-    status,
-    data: publicSubset(fields, data),
-    updatedAt: serverTimestamp(),
-  });
+  // Tanpa NIA berarti tidak bisa dicari lewat Cek Data
+  if (nia) {
+    batch.set(doc(db(), "publik", nia), {
+      nia,
+      nama,
+      status,
+      data: publicSubset(fields, data),
+      updatedAt: serverTimestamp(),
+    });
+  }
   await batch.commit();
 }
 
@@ -149,7 +177,8 @@ export async function listSantri(): Promise<Santri[]> {
   return snap.docs.map((d) => {
     const v = d.data();
     return {
-      nia: v.nia ?? d.id,
+      id: d.id,
+      nia: v.nia ?? (isAnonId(d.id) ? "" : d.id),
       nama: v.nama ?? "",
       data: v.data ?? {},
       status: v.status ?? "Menunggu Verifikasi",
@@ -160,64 +189,120 @@ export async function listSantri(): Promise<Santri[]> {
 }
 
 /**
- * Simpan (tambah / ubah) data santri oleh admin.
- * Jika NIA berubah, dokumen lama dihapus dan dibuat dokumen baru.
+ * Simpan (tambah / ubah) data anggota oleh admin.
+ * ID dokumen mengikuti NIA; jika NIA berubah / dikosongkan, dokumen dipindah ke ID baru.
  */
 export async function adminSaveSantri(
   fields: FormField[],
   values: FieldValues,
   status: StatusSantri,
-  originalNia: string | null,
+  original: Santri | null,
 ): Promise<void> {
   const nia = normalizeNia(values.nia ?? "");
   const nama = (values.nama ?? "").trim();
   const data: FieldValues = { ...values, nia, nama };
 
-  const ref = doc(db(), "santri", nia);
-  const isRename = originalNia !== null && originalNia !== nia;
-  let createdAt: unknown = serverTimestamp();
+  const id = nia || (original && isAnonId(original.id) ? original.id : newAnonId());
+  const ref = doc(db(), "santri", id);
+  const isMove = original !== null && original.id !== id;
 
-  if (originalNia === null || isRename) {
+  if (nia && (original === null || isMove)) {
     const exists = await getDoc(ref);
     if (exists.exists()) throw new NiaTerdaftarError();
   }
-  if (originalNia !== null) {
-    const old = await getDoc(doc(db(), "santri", originalNia));
-    if (old.exists() && old.data().createdAt) createdAt = old.data().createdAt;
-  }
+  const createdAt: unknown = original?.createdAt ? Timestamp.fromDate(original.createdAt) : serverTimestamp();
 
   const batch = writeBatch(db());
   batch.set(ref, { nia, nama, data, status, createdAt, updatedAt: serverTimestamp() });
-  batch.set(doc(db(), "publik", nia), {
-    nia,
-    nama,
-    status,
-    data: publicSubset(fields, data),
-    updatedAt: serverTimestamp(),
-  });
-  if (isRename && originalNia) {
-    batch.delete(doc(db(), "santri", originalNia));
-    batch.delete(doc(db(), "publik", originalNia));
+  if (nia) {
+    batch.set(doc(db(), "publik", nia), {
+      nia,
+      nama,
+      status,
+      data: publicSubset(fields, data),
+      updatedAt: serverTimestamp(),
+    });
   }
+  if (isMove && original) batch.delete(doc(db(), "santri", original.id));
+  if (original?.nia && original.nia !== nia) batch.delete(doc(db(), "publik", original.nia));
   await batch.commit();
 }
 
-export async function adminSetStatus(nia: string, status: StatusSantri): Promise<void> {
-  const batch = writeBatch(db());
-  batch.update(doc(db(), "santri", nia), { status, updatedAt: serverTimestamp() });
-  batch.update(doc(db(), "publik", nia), { status, updatedAt: serverTimestamp() });
-  await batch.commit();
+/**
+ * Impor massal data anggota (dari Excel).
+ * NIA yang sudah ada dilewati, atau diperbarui bila `overwrite` aktif
+ * (nilai lama seperti foto tetap dipertahankan bila kolomnya kosong di Excel).
+ */
+export async function adminImportSantri(
+  fields: FormField[],
+  rows: { values: FieldValues; status: StatusSantri }[],
+  existing: Santri[],
+  overwrite: boolean,
+): Promise<{ added: number; updated: number; skipped: number }> {
+  const byNia = new Map(existing.filter((s) => s.nia).map((s) => [s.nia, s]));
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+  const ops: { id: string; nia: string; nama: string; data: FieldValues; status: StatusSantri; createdAt: unknown }[] = [];
+
+  for (const r of rows) {
+    const nia = normalizeNia(r.values.nia ?? "");
+    const nama = (r.values.nama ?? "").trim();
+    const old = nia ? byNia.get(nia) : undefined;
+    if (old && !overwrite) {
+      skipped++;
+      continue;
+    }
+    const merged: FieldValues = { ...(old?.data ?? {}) };
+    for (const [k, v] of Object.entries(r.values)) if (v) merged[k] = v;
+    ops.push({
+      id: old?.id ?? (nia || newAnonId()),
+      nia,
+      nama,
+      data: { ...merged, nia, nama },
+      status: r.status,
+      createdAt: old?.createdAt ? Timestamp.fromDate(old.createdAt) : serverTimestamp(),
+    });
+    if (old) updated++;
+    else added++;
+  }
+
+  // 2 penulisan per anggota; batas batch Firestore 500
+  for (let i = 0; i < ops.length; i += 200) {
+    const batch = writeBatch(db());
+    for (const o of ops.slice(i, i + 200)) {
+      batch.set(doc(db(), "santri", o.id), {
+        nia: o.nia,
+        nama: o.nama,
+        data: o.data,
+        status: o.status,
+        createdAt: o.createdAt,
+        updatedAt: serverTimestamp(),
+      });
+      if (o.nia) {
+        batch.set(doc(db(), "publik", o.nia), {
+          nia: o.nia,
+          nama: o.nama,
+          status: o.status,
+          data: publicSubset(fields, o.data),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch.commit();
+  }
+  return { added, updated, skipped };
 }
 
-export async function adminDeleteSantri(nia: string): Promise<void> {
-  const snap = await getDoc(doc(db(), "santri", nia));
+export async function adminDeleteSantri(s: Santri): Promise<void> {
+  const snap = await getDoc(doc(db(), "santri", s.id));
   const urls = snap.exists()
     ? Object.values((snap.data().data ?? {}) as Record<string, string>).filter(
         (v) => typeof v === "string" && v.startsWith("https://res.cloudinary.com/"),
       )
     : [];
-  await deleteDoc(doc(db(), "santri", nia));
-  await deleteDoc(doc(db(), "publik", nia));
+  await deleteDoc(doc(db(), "santri", s.id));
+  if (s.nia) await deleteDoc(doc(db(), "publik", s.nia));
   if (urls.length) void deleteFromCloudinary(urls);
 }
 
@@ -226,7 +311,7 @@ export async function syncPublicData(fields: FormField[]): Promise<number> {
   const all = await listSantri();
   for (let i = 0; i < all.length; i += 400) {
     const batch = writeBatch(db());
-    for (const s of all.slice(i, i + 400)) {
+    for (const s of all.slice(i, i + 400).filter((x) => x.nia)) {
       batch.set(doc(db(), "publik", s.nia), {
         nia: s.nia,
         nama: s.nama,

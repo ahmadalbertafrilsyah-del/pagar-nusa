@@ -111,7 +111,7 @@ export default function FormulirHubView() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-bold text-ink">Formulir Pendataan Anggota</p>
-          <p className="mt-0.5 text-sm text-ink/60">Formulir tetap untuk data keanggotaan &amp; Cek Data NIA. Data masuk ke menu Data Anggota.</p>
+          <p className="mt-0.5 text-sm text-ink/60">Formulir tetap untuk data keanggotaan &amp; Cek Data NIA. Data masuk ke menu Database Anggota.</p>
         </div>
         <span className="hidden text-sm font-semibold text-brand-700 group-hover:underline sm:block">Atur kolom &rsaquo;</span>
       </Link>

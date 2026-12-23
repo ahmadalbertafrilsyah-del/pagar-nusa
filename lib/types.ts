@@ -86,6 +86,9 @@ export type StatusSantri = (typeof STATUS_LIST)[number];
 export type FieldValues = Record<string, string>;
 
 export type Santri = {
+  /** ID dokumen Firestore (sama dengan NIA, atau "a-…" bila tanpa NIA) */
+  id: string;
+  /** Boleh kosong bila NIA tidak diwajibkan */
   nia: string;
   nama: string;
   data: FieldValues;

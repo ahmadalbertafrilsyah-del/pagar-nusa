@@ -11,9 +11,13 @@ import {
   IconPlus,
   IconRefresh,
   IconSearch,
+  IconFile,
   IconTrash,
+  IconUpload,
   Spinner,
 } from "@/components/icons";
+import { downloadTemplate } from "@/lib/excel-anggota";
+import ImportExcelModal from "./ImportExcelModal";
 import {
   adminDeleteSantri,
   adminSaveSantri,
@@ -21,6 +25,7 @@ import {
   formatDateTime,
   formatValue,
   getFormFields,
+  isNiaRequired,
   listSantri,
   normalizeNia,
   validateNia,
@@ -36,6 +41,8 @@ export default function SantriPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<string>("");
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [templateBusy, setTemplateBusy] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -52,6 +59,11 @@ export default function SantriPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat data awal
     load();
+    // Pintasan dari dashboard: /admin/santri?import=1 langsung membuka jendela impor
+    if (new URLSearchParams(window.location.search).get("import") === "1") {
+      setImporting(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }, [load]);
 
   const filtered = useMemo(() => {
@@ -88,11 +100,22 @@ export default function SantriPage() {
     URL.revokeObjectURL(url);
   };
 
+  const unduhTemplate = async () => {
+    setTemplateBusy(true);
+    try {
+      await downloadTemplate(fields);
+    } catch (e) {
+      setError(firebaseErrorMessage(e));
+    } finally {
+      setTemplateBusy(false);
+    }
+  };
+
   return (
     <>
       <PageHeader
-        title="Data Anggota"
-        description={items ? `${items.length} data tersimpan` : "Memuat data…"}
+        title="Database Anggota"
+        description={items ? `${items.length} data pendataan anggota tersimpan` : "Memuat data…"}
         actions={
           <>
             <button className="btn-outline" onClick={load} aria-label="Muat ulang">
@@ -100,6 +123,12 @@ export default function SantriPage() {
             </button>
             <button className="btn-outline" onClick={exportCsv} disabled={!filtered.length}>
               <IconDownload /> Ekspor CSV
+            </button>
+            <button className="btn-outline" onClick={unduhTemplate} disabled={!fields.length || templateBusy}>
+              {templateBusy ? <Spinner /> : <IconFile />} Template Excel
+            </button>
+            <button className="btn-outline" onClick={() => setImporting(true)} disabled={!fields.length || !items}>
+              <IconUpload /> Import Excel
             </button>
             <button className="btn-primary" onClick={() => setEditing({ original: null })} disabled={!fields.length}>
               <IconPlus /> Tambah
@@ -141,14 +170,14 @@ export default function SantriPage() {
           {/* Mobile: kartu */}
           <ul className="space-y-2.5 md:hidden">
             {filtered.map((s) => (
-              <li key={s.nia}>
+              <li key={s.id}>
                 <button
                   onClick={() => setEditing({ original: s })}
                   className="card flex w-full items-start justify-between gap-3 p-4 text-left active:bg-paper"
                 >
                   <div className="min-w-0">
                     <p className="font-bold break-words text-ink">{s.nama}</p>
-                    <p className="text-sm font-semibold text-brand-700">NIA {s.nia}</p>
+                    <p className={`text-sm font-semibold ${s.nia ? "text-brand-700" : "text-ink/40"}`}>{s.nia ? `NIA ${s.nia}` : "Tanpa NIA"}</p>
                     {summaryFields.map((f) => (
                       <p key={f.id} className="truncate text-xs text-ink/55">
                         {f.label}: {formatValue(f, s.data[f.id])}
@@ -180,8 +209,8 @@ export default function SantriPage() {
               </thead>
               <tbody className="divide-y divide-ink/10">
                 {filtered.map((s) => (
-                  <tr key={s.nia} className="hover:bg-paper">
-                    <td className="px-4 py-3 font-semibold whitespace-nowrap text-brand-700">{s.nia}</td>
+                  <tr key={s.id} className="hover:bg-paper">
+                    <td className={`px-4 py-3 font-semibold whitespace-nowrap ${s.nia ? "text-brand-700" : "text-ink/35"}`}>{s.nia || "–"}</td>
                     <td className="px-4 py-3 font-semibold text-ink">{s.nama}</td>
                     {summaryFields.map((f) => (
                       <td key={f.id} className="px-4 py-3 text-ink/70">
@@ -205,9 +234,19 @@ export default function SantriPage() {
         </>
       )}
 
+      {importing && items && (
+        <ImportExcelModal
+          fields={fields}
+          existing={items}
+          onDownloadTemplate={unduhTemplate}
+          onClose={() => setImporting(false)}
+          onDone={load}
+        />
+      )}
+
       {editing && (
         <SantriEditor
-          key={editing.original?.nia ?? "__new"}
+          key={editing.original?.id ?? "__new"}
           fields={fields}
           original={editing.original}
           onClose={() => setEditing(null)}
@@ -247,8 +286,9 @@ function SantriEditor({
     for (const [k, v] of Object.entries(values)) if (!(k in cleaned)) cleaned[k] = v;
     cleaned.nia = normalizeNia(cleaned.nia ?? "");
     const errs = validateValues(fields, cleaned);
-    const niaErr = validateNia(cleaned.nia);
+    const niaErr = validateNia(cleaned.nia, isNiaRequired(fields));
     if (niaErr) errs.nia = niaErr;
+    else delete errs.nia;
     setErrors(errs);
     if (Object.keys(errs).length) {
       setError("Periksa kembali isian yang ditandai merah.");
@@ -256,7 +296,7 @@ function SantriEditor({
     }
     setBusy(true);
     try {
-      await adminSaveSantri(fields, cleaned, status, original?.nia ?? null);
+      await adminSaveSantri(fields, cleaned, status, original);
       onSaved();
     } catch (e) {
       setError(firebaseErrorMessage(e));
@@ -268,7 +308,7 @@ function SantriEditor({
     if (!original) return;
     setBusy(true);
     try {
-      await adminDeleteSantri(original.nia);
+      await adminDeleteSantri(original);
       onSaved();
     } catch (e) {
       setError(firebaseErrorMessage(e));

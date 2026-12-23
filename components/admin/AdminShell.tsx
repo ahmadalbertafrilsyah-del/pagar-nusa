@@ -40,7 +40,7 @@ const NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", short: "Ringkas", icon: IconDashboard, group: "utama" },
   { href: "/admin/berita", label: "Berita", icon: IconNews, group: "utama" },
   { href: "/admin/dokumentasi", label: "Dokumentasi", short: "Galeri", icon: IconImage, group: "utama" },
-  { href: "/admin/santri", label: "Data Anggota", short: "Anggota", icon: IconUsers, group: "utama" },
+  { href: "/admin/santri", label: "Database Anggota", short: "Anggota", icon: IconUsers, group: "utama" },
   { href: "/admin/pengurus", label: "Struktural Pengurus", short: "Pengurus", icon: IconStructure, group: "organisasi" },
   { href: "/admin/testimoni", label: "Kata Mereka", icon: IconQuote, group: "organisasi" },
   { href: "/admin/formulir", label: "Formulir", short: "Formulir", icon: IconForm, group: "organisasi" },

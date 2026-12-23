@@ -88,12 +88,16 @@ service cloud.firestore {
     }
 
     // Data lengkap santri (privat). Publik hanya boleh MENAMBAH data baru.
+    // ID dokumen = NIA, atau "a-<acak>" untuk anggota tanpa NIA (bila NIA tidak diwajibkan).
     match /santri/{nia} {
       allow read, update, delete: if isAdmin();
       allow create: if isAdmin() || (
         formIsOpen()
         && request.resource.data.keys().hasOnly(['nia', 'nama', 'data', 'status', 'createdAt', 'updatedAt'])
-        && request.resource.data.nia == nia
+        && (
+          request.resource.data.nia == nia
+          || (request.resource.data.nia == '' && nia.matches('^a-[A-Za-z0-9]{20}$'))
+        )
         && request.resource.data.nama is string
         && request.resource.data.nama.size() > 0
         && request.resource.data.data is map

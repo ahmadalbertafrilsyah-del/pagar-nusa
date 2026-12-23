@@ -6,6 +6,7 @@ import StatusBadge from "@/components/StatusBadge";
 import {
   IconArrowRight,
   IconCheck,
+  IconFile,
   IconForm,
   IconImage,
   IconNews,
@@ -14,11 +15,13 @@ import {
   IconSettings,
   IconShield,
   IconStructure,
+  IconUpload,
   IconUsers,
   Spinner,
 } from "@/components/icons";
 import { adminListBerita, listKegiatan } from "@/lib/content";
-import { firebaseErrorMessage, formatDateTime, listSantri } from "@/lib/data";
+import { firebaseErrorMessage, formatDateTime, getFormFields, listSantri } from "@/lib/data";
+import { downloadTemplate } from "@/lib/excel-anggota";
 import { adminListTestimoni } from "@/lib/testimoni";
 import type { Santri } from "@/lib/types";
 
@@ -27,6 +30,18 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [konten, setKonten] = useState<{ berita: number; draf: number; album: number } | null>(null);
   const [kesanMenunggu, setKesanMenunggu] = useState(0);
+  const [templateBusy, setTemplateBusy] = useState(false);
+
+  const unduhTemplate = async () => {
+    setTemplateBusy(true);
+    try {
+      await downloadTemplate(await getFormFields());
+    } catch (e) {
+      setError(firebaseErrorMessage(e));
+    } finally {
+      setTemplateBusy(false);
+    }
+  };
 
   useEffect(() => {
     listSantri()
@@ -103,8 +118,8 @@ export default function DashboardPage() {
     {
       href: "/admin/santri",
       icon: IconUsers,
-      title: "Data Anggota",
-      text: items ? `${items.length} anggota terdaftar` : "Verifikasi, ubah & ekspor CSV.",
+      title: "Database Anggota",
+      text: items ? `${items.length} anggota terdaftar` : "Verifikasi, impor Excel & ekspor CSV.",
     },
     {
       href: "/admin/pengurus",
@@ -197,14 +212,34 @@ export default function DashboardPage() {
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Pendaftar Terbaru */}
         <div className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-2xs xl:col-span-7">
-          <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
-            <div>
-              <h2 className="text-lg font-extrabold text-ink">Pendaftar Anggota Terbaru</h2>
-              <p className="text-xs text-ink/50">Kiriman terbaru dari formulir pendataan publik</p>
+          <div className="border-b border-ink/10 px-5 py-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-extrabold text-ink">Database Pendataan Anggota</h2>
+                <p className="text-xs text-ink/50">
+                  {items ? `${items.length} anggota tersimpan` : "Memuat…"} &middot; data terbaru dari formulir pendataan
+                </p>
+              </div>
+              <Link href="/admin/santri" className="shrink-0 text-xs font-bold text-brand-700 hover:underline sm:text-sm">
+                Lihat semua &rsaquo;
+              </Link>
             </div>
-            <Link href="/admin/santri" className="text-xs font-bold text-brand-700 hover:underline sm:text-sm">
-              Lihat semua &rsaquo;
-            </Link>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/admin/santri" className="btn-primary min-h-9 px-3 py-1.5 text-xs sm:text-sm">
+                <IconUsers width={16} height={16} /> Buka Database
+              </Link>
+              <Link href="/admin/santri?import=1" className="btn-outline min-h-9 px-3 py-1.5 text-xs sm:text-sm">
+                <IconUpload width={16} height={16} /> Import Excel
+              </Link>
+              <button
+                type="button"
+                onClick={unduhTemplate}
+                disabled={templateBusy}
+                className="btn-outline min-h-9 px-3 py-1.5 text-xs sm:text-sm"
+              >
+                {templateBusy ? <Spinner className="h-4 w-4" /> : <IconFile width={16} height={16} />} Template Excel
+              </button>
+            </div>
           </div>
           {!items && !error ? (
             <div className="flex items-center justify-center gap-2 p-10 text-sm text-ink/55">
@@ -221,7 +256,7 @@ export default function DashboardPage() {
           ) : (
             <ul className="divide-y divide-ink/10">
               {(items ?? []).slice(0, 6).map((s) => (
-                <li key={s.nia} className="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-paper/50">
+                <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-paper/50">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">
                       {s.nama.charAt(0).toUpperCase() || "?"}
@@ -229,7 +264,14 @@ export default function DashboardPage() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-ink">{s.nama}</p>
                       <p className="truncate text-xs text-ink/55">
-                        NIA <span className="font-semibold text-brand-700">{s.nia}</span> &middot; {formatDateTime(s.createdAt)}
+                        {s.nia ? (
+                          <>
+                            NIA <span className="font-semibold text-brand-700">{s.nia}</span>
+                          </>
+                        ) : (
+                          "Tanpa NIA"
+                        )}{" "}
+                        &middot; {formatDateTime(s.createdAt)}
                       </p>
                     </div>
                   </div>

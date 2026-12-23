@@ -128,6 +128,9 @@ export default function FormBuilderPage() {
             <a href="/formulir/anggota" target="_blank" className="btn-outline">
               Pratinjau
             </a>
+            <Link href="/admin/santri" className="btn-primary">
+              Lihat Database
+            </Link>
           </>
         }
       />

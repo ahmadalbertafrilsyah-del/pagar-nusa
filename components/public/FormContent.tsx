@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import DynamicField, { validateValues } from "@/components/DynamicField";
 import { IconCheck, IconSearch, IconShield, Spinner } from "@/components/icons";
-import { firebaseErrorMessage, normalizeNia, submitSantri, validateNia } from "@/lib/data";
+import { firebaseErrorMessage, isNiaRequired, normalizeNia, submitSantri, validateNia } from "@/lib/data";
 import { useFormFields, useSiteSettings } from "@/lib/hooks";
 import type { FieldValues } from "@/lib/types";
 
@@ -47,7 +47,7 @@ export default function FormContent() {
     );
   }
 
-  if (doneNia) {
+  if (doneNia !== null) {
     return (
       <div className="card p-6 text-center sm:p-10">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 text-brand-700">
@@ -57,14 +57,18 @@ export default function FormContent() {
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed whitespace-pre-line text-ink/70">
           {settings.pesanSukses}
         </p>
-        <div className="mx-auto mt-5 w-fit rounded-md border border-dashed border-brand-300 bg-brand-50 px-5 py-3">
-          <p className="text-xs font-medium text-ink/55">NIA Anda</p>
-          <p className="text-2xl font-bold text-brand-800">{doneNia}</p>
-        </div>
+        {doneNia && (
+          <div className="mx-auto mt-5 w-fit rounded-md border border-dashed border-brand-300 bg-brand-50 px-5 py-3">
+            <p className="text-xs font-medium text-ink/55">NIA Anda</p>
+            <p className="text-2xl font-bold text-brand-800">{doneNia}</p>
+          </div>
+        )}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Link href={`/cek-data?nia=${encodeURIComponent(doneNia)}`} className="btn-primary">
-            <IconSearch /> Cek Data Saya
-          </Link>
+          {doneNia && (
+            <Link href={`/cek-data?nia=${encodeURIComponent(doneNia)}`} className="btn-primary">
+              <IconSearch /> Cek Data Saya
+            </Link>
+          )}
           <button
             type="button"
             className="btn-outline"
@@ -90,8 +94,9 @@ export default function FormContent() {
     cleaned.nia = normalizeNia(cleaned.nia ?? "");
 
     const errs = validateValues(fields, cleaned);
-    const niaErr = validateNia(cleaned.nia);
+    const niaErr = validateNia(cleaned.nia, isNiaRequired(fields));
     if (niaErr) errs.nia = niaErr;
+    else delete errs.nia;
     setErrors(errs);
     if (Object.keys(errs).length) {
       const first = fields.find((f) => errs[f.id]);

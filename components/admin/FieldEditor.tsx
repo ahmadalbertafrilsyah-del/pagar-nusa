@@ -191,7 +191,12 @@ export default function FieldEditor({
           </div>
           {!heading && (
             <>
-              <Toggle label="Wajib diisi" checked={f.required} disabled={f.locked} onChange={(v) => onChange({ required: v })} />
+              <Toggle
+                label={f.id === "nia" ? "Wajib diisi (jika dimatikan, anggota tanpa NIA tidak bisa memakai Cek Data)" : "Wajib diisi"}
+                checked={f.required}
+                disabled={f.locked && f.id !== "nia"}
+                onChange={(v) => onChange({ required: v })}
+              />
               {searchToggle && (
                 <Toggle
                   label="Tampilkan jawaban ini di hasil Cek Data (dicari lewat NIA)"
