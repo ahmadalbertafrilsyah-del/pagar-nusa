@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/server-seo";
 import { Suspense } from "react";
 import SearchContent from "@/components/public/SearchContent";
 import PageHero from "@/components/site/PageHero";
 
-export const metadata: Metadata = {
-  title: "Cek Data Anggota (NIA)",
-  description:
-    "Cek status verifikasi dan data keanggotaan PR. Pagar Nusa PP. Darul Ma'arif menggunakan Nomor Induk Anggota (NIA).",
-  alternates: { canonical: "/cek-data" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: "Cek Data Anggota (NIA)",
+    description:
+      "Cek status verifikasi dan data keanggotaan PR. Pagar Nusa PP. Darul Ma'arif menggunakan Nomor Induk Anggota (NIA).",
+    path: "/cek-data",
+  });
+}
 
 export default function CekDataPage() {
   return (

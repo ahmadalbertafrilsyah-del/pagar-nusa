@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
 import {
+  buildOgImages,
   getServerSiteSettings,
   resolveBaseUrl,
   resolveGoogleVerification,
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     .split(",")
     .map((k) => k.trim())
     .filter(Boolean);
-  const ogImage = s.heroGambar?.startsWith("https://") ? s.heroGambar : "/Logo%20PN%20Darma.png";
+  const ogImages = buildOgImages(SITE_NAME, [], s);
 
   return {
     metadataBase: new URL(baseUrl),
@@ -54,18 +55,13 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: SITE_NAME,
       title: SITE_NAME,
       description,
-      images: [
-        {
-          url: ogImage,
-          alt: SITE_NAME,
-        },
-      ],
+      images: ogImages,
     },
     twitter: {
-      card: s.heroGambar?.startsWith("https://") ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: SITE_NAME,
       description,
-      images: [ogImage],
+      images: ogImages.map((i) => i.url),
     },
     robots: {
       index: true,

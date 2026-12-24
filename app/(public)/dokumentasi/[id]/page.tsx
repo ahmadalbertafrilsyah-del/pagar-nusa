@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Spinner } from "@/components/icons";
 import AlbumView from "@/components/site/AlbumView";
 import {
+  buildOgImages,
   getServerKegiatan,
   getServerSiteSettings,
   resolveBaseUrl,
@@ -13,7 +14,10 @@ export async function generateMetadata({
 }: PageProps<"/dokumentasi/[id]">): Promise<Metadata> {
   const { id } = await params;
   const decoded = decodeURIComponent(id);
-  const k = await getServerKegiatan(decoded);
+  const [k, settings] = await Promise.all([
+    getServerKegiatan(decoded),
+    getServerSiteSettings(),
+  ]);
 
   if (!k) {
     return {
@@ -26,7 +30,7 @@ export async function generateMetadata({
     k.deskripsi.trim() ||
     `Dokumentasi kegiatan ${k.judul}${k.lokasi ? ` di ${k.lokasi}` : ""} oleh PR. Pagar Nusa PP. Darul Ma'arif (${k.jumlahFoto} foto).`;
   const canonical = `/dokumentasi/${encodeURIComponent(k.id)}`;
-  const hasCover = k.cover.startsWith("https://");
+  const images = buildOgImages(k.judul, [k.cover], settings);
 
   return {
     title: k.judul,
@@ -38,13 +42,14 @@ export async function generateMetadata({
       description,
       url: canonical,
       locale: "id_ID",
-      images: hasCover ? [{ url: k.cover, alt: k.judul }] : undefined,
+      siteName: "PR. Pagar Nusa PP. Darul Ma'arif",
+      images,
     },
     twitter: {
-      card: hasCover ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: k.judul,
       description,
-      images: hasCover ? [k.cover] : undefined,
+      images: images.map((i) => i.url),
     },
   };
 }

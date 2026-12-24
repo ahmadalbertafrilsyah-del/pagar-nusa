@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { DEFAULT_SETTINGS } from "./defaults";
 import type { SiteSettings } from "./types";
@@ -282,5 +283,144 @@ async function fetchKegiatanList(base: string): Promise<ServerKegiatanSEO[]> {
     return items.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
   } catch {
     return [];
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Preview tautan (Open Graph) untuk WhatsApp, Facebook, Telegram, X   */
+/* ------------------------------------------------------------------ */
+
+export const SITE_NAME = ORG_NAME;
+export const DEFAULT_OG_IMAGE = "/og-default.jpg";
+const OG_W = 1200;
+const OG_H = 630;
+
+export type OgImage = {
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+  type?: string;
+};
+
+/**
+ * Mengubah URL gambar menjadi thumbnail preview tautan.
+ * Gambar Cloudinary diubah ke JPG 1200×630 berkualitas sedang, karena WhatsApp/Facebook
+ * kerap gagal menampilkan WebP atau file berukuran besar (hasil unggahan admin berformat WebP).
+ * Mengembalikan null bila URL tidak dapat dipakai (kosong / bukan https).
+ */
+export function ogImageUrl(url: string | null | undefined): string | null {
+  const raw = url?.trim();
+  if (!raw || !raw.startsWith("https://")) return null;
+  const m = raw.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/);
+  if (!m) return raw;
+  const rest = m[2].replace(/\.(webp|png|gif|avif|heic|heif|jpe?g|bmp|tiff?)$/i, ".jpg");
+  return `${m[1]}c_fill,g_auto,w_${OG_W},h_${OG_H},q_auto:good,f_jpg/${rest}`;
+}
+
+/** Gambar pertama di isi berita (format markdown `![alt](url)`). */
+export function firstImageInRichText(raw: string): string | null {
+  const re = /!\[[^\]]*\]\((\S+?)(?:\s+"[^"]*")?\)/g;
+  for (const match of raw.matchAll(re)) {
+    if (match[1].startsWith("https://")) return match[1];
+  }
+  return null;
+}
+
+/**
+ * Daftar gambar Open Graph: kandidat pertama yang valid, lalu gambar hero situs,
+ * lalu gambar bawaan berlogo (selalu ada sehingga preview tidak pernah kosong).
+ */
+export function buildOgImages(
+  alt: string,
+  candidates: Array<string | null | undefined>,
+  settings?: Partial<SiteSettings> | null,
+): OgImage[] {
+  for (const c of [...candidates, settings?.heroGambar]) {
+    const url = ogImageUrl(c);
+    if (url) {
+      const isCloudinary = url.includes("res.cloudinary.com/");
+      return [
+        {
+          url,
+          width: OG_W,
+          height: OG_H,
+          alt,
+          ...(isCloudinary ? { type: "image/jpeg" } : {}),
+        },
+      ];
+    }
+  }
+  return [{ url: DEFAULT_OG_IMAGE, width: OG_W, height: OG_H, alt: SITE_NAME, type: "image/jpeg" }];
+}
+
+/**
+ * Metadata lengkap untuk halaman statis: judul, deskripsi, canonical, Open Graph & Twitter
+ * khusus halaman tersebut, agar preview tautan sesuai halaman yang dibagikan (bukan beranda).
+ */
+export async function pageMetadata(opts: {
+  title: string;
+  description: string;
+  path: string;
+  image?: string | null;
+  index?: boolean;
+}): Promise<Metadata> {
+  const settings = await getServerSiteSettings();
+  const images = buildOgImages(opts.title, [opts.image], settings);
+  return {
+    title: opts.title,
+    description: opts.description,
+    alternates: { canonical: opts.path },
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      siteName: SITE_NAME,
+      url: opts.path,
+      title: opts.title,
+      description: opts.description,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: opts.title,
+      description: opts.description,
+      images: images.map((i) => i.url),
+    },
+    ...(opts.index === false ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
+export type ServerFormulirSEO = {
+  id: string;
+  judul: string;
+  deskripsi: string;
+  cover: string;
+  waktu: string;
+  lokasi: string;
+};
+
+export async function getServerFormulir(id: string): Promise<ServerFormulirSEO | null> {
+  "use cache";
+  cacheLife("minutes");
+
+  const base = firestoreBaseUrl();
+  if (!base || !id) return null;
+
+  try {
+    const res = await fetch(`${base}/formulir/${encodeURIComponent(id)}`);
+    if (!res.ok) return null;
+    const json = (await res.json()) as { fields?: Record<string, FirestoreValue> };
+    const d = parseFields(json.fields);
+    if (!d.tampil) return null;
+    return {
+      id,
+      judul: String(d.judul ?? ""),
+      deskripsi: String(d.deskripsi ?? ""),
+      cover: String(d.cover ?? ""),
+      waktu: String(d.waktu ?? ""),
+      lokasi: String(d.lokasi ?? ""),
+    };
+  } catch {
+    return null;
   }
 }

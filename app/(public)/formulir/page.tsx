@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/server-seo";
 import FormulirListView from "@/components/site/FormulirListView";
 import PageHero from "@/components/site/PageHero";
 
-export const metadata: Metadata = {
-  title: "Formulir & Pendaftaran",
-  description:
-    "Pendataan anggota dan formulir pendaftaran kegiatan PR. Pagar Nusa PP. Darul Ma'arif: ujian kenaikan tingkat, pelatihan, lomba, dan lainnya.",
-  alternates: { canonical: "/formulir" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata({
+    title: "Formulir & Pendaftaran",
+    description:
+      "Pendataan anggota dan formulir pendaftaran kegiatan PR. Pagar Nusa PP. Darul Ma'arif: ujian kenaikan tingkat, pelatihan, lomba, dan lainnya.",
+    path: "/formulir",
+  });
+}
 
 export default function FormulirPage() {
   return (

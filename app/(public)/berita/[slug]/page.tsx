@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { Spinner } from "@/components/icons";
 import ArticleView from "@/components/site/ArticleView";
 import {
+  buildOgImages,
+  firstImageInRichText,
   getServerBerita,
   getServerSiteSettings,
   resolveBaseUrl,
@@ -14,7 +16,10 @@ export async function generateMetadata({
 }: PageProps<"/berita/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug);
-  const b = await getServerBerita(decoded);
+  const [b, settings] = await Promise.all([
+    getServerBerita(decoded),
+    getServerSiteSettings(),
+  ]);
 
   if (!b) {
     return {
@@ -25,7 +30,8 @@ export async function generateMetadata({
 
   const description = b.ringkasan.trim() || stripRichText(b.isi, 160);
   const canonical = `/berita/${encodeURIComponent(b.id)}`;
-  const hasCover = b.cover.startsWith("https://");
+  // Cover berita → gambar pertama di isi → gambar hero situs → gambar bawaan berlogo
+  const images = buildOgImages(b.judul, [b.cover, firstImageInRichText(b.isi)], settings);
 
   return {
     title: b.judul,
@@ -37,17 +43,18 @@ export async function generateMetadata({
       description,
       url: canonical,
       locale: "id_ID",
+      siteName: "PR. Pagar Nusa PP. Darul Ma'arif",
       section: b.kategori || undefined,
       authors: b.penulis ? [b.penulis] : undefined,
       publishedTime: b.tanggalIso ?? undefined,
       modifiedTime: b.updatedIso ?? b.tanggalIso ?? undefined,
-      images: hasCover ? [{ url: b.cover, alt: b.judul }] : undefined,
+      images,
     },
     twitter: {
-      card: hasCover ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: b.judul,
       description,
-      images: hasCover ? [b.cover] : undefined,
+      images: images.map((i) => i.url),
     },
   };
 }
@@ -66,9 +73,8 @@ async function ArticleJsonLd({
   const baseUrl = resolveBaseUrl(settings);
   const articleUrl = `${baseUrl}/berita/${encodeURIComponent(b.id)}`;
   const description = b.ringkasan.trim() || stripRichText(b.isi, 160);
-  const image = b.cover.startsWith("https://")
-    ? b.cover
-    : `${baseUrl}/Logo%20PN%20Darma.png`;
+  const cover = b.cover.startsWith("https://") ? b.cover : firstImageInRichText(b.isi);
+  const image = cover ?? `${baseUrl}/og-default.jpg`;
 
   const jsonLd = {
     "@context": "https://schema.org",
