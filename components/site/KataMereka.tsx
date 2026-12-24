@@ -1,11 +1,10 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- foto data URL dari Firestore */
-import { useEffect, useState } from "react";
-import ImageInput from "@/components/admin/ImageInput";
+import { useEffect, useRef, useState } from "react";
 import Modal from "@/components/admin/Modal";
-import { IconCheck, IconEdit, Spinner } from "@/components/icons";
-import { cloudinaryThumb } from "@/lib/cloudinary";
+import { IconCheck, IconEdit, IconTrash, IconUpload, Spinner } from "@/components/icons";
+import { cloudinaryThumb, uploadImageToCloudinary } from "@/lib/cloudinary";
 import { firebaseErrorMessage } from "@/lib/data";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { BATAS_KATA, kirimTestimoni, listTestimoniTampil, PERAN_SARAN } from "@/lib/testimoni";
@@ -153,6 +152,7 @@ function FormKesan({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       open
+      narrow
       title="Tulis Kesan Anda"
       onClose={busy ? () => {} : onClose}
       footer={
@@ -161,9 +161,9 @@ function FormKesan({ onClose }: { onClose: () => void }) {
             <button className="btn-primary w-full" onClick={onClose}>Tutup</button>
           </div>
         ) : (
-          <div className="flex gap-2 pb-1 sm:justify-end">
-            <button className="btn-outline flex-1 sm:flex-none" onClick={onClose} disabled={busy}>Batal</button>
-            <button className="btn-primary flex-1 sm:flex-none" onClick={submit} disabled={busy}>
+          <div className="grid grid-cols-2 gap-2 pb-1 sm:flex sm:justify-end">
+            <button className="btn-outline" onClick={onClose} disabled={busy}>Batal</button>
+            <button className="btn-primary" onClick={submit} disabled={busy}>
               {busy && <Spinner />} Kirim Kesan
             </button>
           </div>
@@ -179,34 +179,104 @@ function FormKesan({ onClose }: { onClose: () => void }) {
           <p className="mt-1 text-sm text-ink/65">Kesan Anda sudah terkirim dan akan tampil setelah disetujui pengurus.</p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-          <div>
-            <span className="label">Foto (opsional)</span>
-            <ImageInput value={foto} onChange={setFoto} scope="testimoni" maxDim={400} quality={0.82} aspect="aspect-square" label="Pilih foto" />
-          </div>
-          <div className="space-y-4">
+        <div className="space-y-4">
+          <FotoBulat value={foto} onChange={setFoto} nama={nama} />
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="km_nama" className="label">Nama</label>
-              <input id="km_nama" className="input" maxLength={80} value={nama} onChange={(e) => setNama(e.target.value)} autoComplete="name" />
+              <input id="km_nama" className="input" maxLength={80} value={nama} onChange={(e) => setNama(e.target.value)} autoComplete="name" placeholder="Nama lengkap" />
             </div>
             <div>
               <label htmlFor="km_peran" className="label">Sebagai apa di Pagar Nusa?</label>
-              <input id="km_peran" className="input" maxLength={80} list="km_peran_list" placeholder="Contoh: Pelatih, Alumni 2020" value={peran} onChange={(e) => setPeran(e.target.value)} />
+              <input id="km_peran" className="input" maxLength={80} list="km_peran_list" placeholder="Mis. Pelatih, Alumni 2020" value={peran} onChange={(e) => setPeran(e.target.value)} />
               <datalist id="km_peran_list">
                 {PERAN_SARAN.map((p) => <option key={p} value={p} />)}
               </datalist>
             </div>
           </div>
-          <div className="sm:col-span-2">
+          <div>
             <label htmlFor="km_kata" className="label">Kesan &amp; pesan</label>
-            <textarea id="km_kata" className="input" rows={4} maxLength={BATAS_KATA} value={kata} onChange={(e) => setKata(e.target.value)} />
-            <p className="mt-1 text-right text-xs text-ink/45">{kata.length}/{BATAS_KATA}</p>
+            <textarea
+              id="km_kata"
+              className="input min-h-32 resize-y leading-relaxed"
+              rows={5}
+              maxLength={BATAS_KATA}
+              placeholder="Ceritakan pengalaman, kesan, atau pesan Anda selama berlatih di Pagar Nusa…"
+              value={kata}
+              onChange={(e) => setKata(e.target.value)}
+            />
+            <p className={`mt-1 text-right text-xs ${kata.length >= BATAS_KATA ? "font-semibold text-red-700" : "text-ink/45"}`}>
+              {kata.length}/{BATAS_KATA}
+            </p>
           </div>
           {/* jebakan bot — tidak terlihat oleh manusia */}
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" value={trap} onChange={(e) => setTrap(e.target.value)} />
-          {error && <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-red-700 sm:col-span-2">{error}</p>}
+          {error && <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Foto profil bulat yang ringkas: pratinjau di kiri, tombol & keterangan di kanan. */
+function FotoBulat({ value, onChange, nama }: { value: string; onChange: (v: string) => void; nama: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const initials = nama.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
+
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await uploadImageToCloudinary(file, { scope: "testimoni", maxDim: 400, quality: 0.82 }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+      if (ref.current) ref.current.value = "";
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-4 rounded-xl bg-paper/70 p-3 sm:p-4">
+      <button
+        type="button"
+        onClick={() => ref.current?.click()}
+        disabled={busy}
+        aria-label={value ? "Ganti foto" : "Pilih foto"}
+        className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-lg font-bold text-white ring-4 ring-white shadow-sm transition hover:opacity-90 disabled:opacity-70 sm:h-20 sm:w-20"
+      >
+        {value ? (
+          <img src={cloudinaryThumb(value, 200)} alt="" className="h-full w-full object-cover" />
+        ) : (
+          initials || <IconUpload width={22} height={22} />
+        )}
+        {busy && (
+          <span className="absolute inset-0 flex items-center justify-center bg-ink/50">
+            <Spinner />
+          </span>
+        )}
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-ink">
+          Foto profil <span className="font-normal text-ink/50">(opsional)</span>
+        </p>
+        <p className="mt-0.5 text-xs text-ink/55">{busy ? "Mengunggah foto…" : "Foto wajah agar kesan Anda lebih dikenali."}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className="btn-outline min-h-9 px-3 py-1.5 text-sm" onClick={() => ref.current?.click()} disabled={busy}>
+            <IconUpload width={15} height={15} /> {value ? "Ganti" : "Pilih foto"}
+          </button>
+          {value && (
+            <button type="button" className="btn-ghost min-h-9 px-3 py-1.5 text-sm text-red-700" onClick={() => onChange("")} disabled={busy}>
+              <IconTrash width={15} height={15} /> Hapus
+            </button>
+          )}
+        </div>
+        {error && <p className="mt-1.5 text-xs font-medium text-red-700">{error}</p>}
+      </div>
+      <input ref={ref} type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} />
+    </div>
   );
 }

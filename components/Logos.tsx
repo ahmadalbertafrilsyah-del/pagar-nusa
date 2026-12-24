@@ -41,6 +41,7 @@ export default function Logos({
             alt={logo.alt}
             sizes={`${size * 2}px`}
             preload={preload}
+            loading={preload ? "eager" : undefined}
             className="h-full w-full object-contain"
           />
         </div>

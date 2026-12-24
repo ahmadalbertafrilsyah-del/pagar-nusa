@@ -60,7 +60,7 @@ async function requestSignature(params: {
   });
   const data = (await res.json().catch(() => ({}))) as SignResponse & { error?: string };
   if (!res.ok) {
-    throw new Error(data.error || "Gagal menyiapkan unggahan ke Cloudinary.");
+    throw new Error(data.error || "Gagal menyiapkan unggahan ke Sistem.");
   }
   return data;
 }
@@ -89,7 +89,7 @@ async function uploadToCloudinaryEndpoint(file: File, sign: SignResponse): Promi
   };
 
   if (!res.ok || !data.secure_url) {
-    throw new Error(data.error?.message || "Gagal mengunggah berkas ke Cloudinary.");
+    throw new Error(data.error?.message || "Gagal mengunggah berkas ke Sistem.");
   }
   return data.secure_url;
 }

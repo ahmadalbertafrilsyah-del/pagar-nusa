@@ -57,7 +57,7 @@ export default function ImageInput({
             className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3 text-center text-sm font-semibold text-ink/55 hover:bg-paper-2/60 disabled:opacity-60"
           >
             {busy ? <Spinner /> : <IconUpload width={26} height={26} />}
-            {busy ? "Mengunggah ke Cloudinary…" : label}
+            {busy ? "Mengunggah ke Sistem…" : label}
           </button>
         )}
       </div>

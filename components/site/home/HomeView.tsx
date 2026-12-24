@@ -251,6 +251,7 @@ function Welcome({ s }: { s: SiteSettings }) {
               alt="Lambang Pagar Nusa Pondok Pesantren Darul Ma'arif"
               sizes="(max-width: 640px) 128px, 260px"
               preload
+              loading="eager"
               className="relative z-10 h-32 w-32 animate-float object-contain drop-shadow-[0_18px_32px_rgba(0,0,0,0.55)] sm:h-44 sm:w-44 lg:h-64 lg:w-64"
             />
           </div>

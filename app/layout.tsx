@@ -6,6 +6,7 @@ import {
   resolveBaseUrl,
   resolveGoogleVerification,
 } from "@/lib/server-seo";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
 const sans = Source_Sans_3({
@@ -87,8 +88,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${sans.variable} ${serif.variable} h-full`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="id" data-scroll-behavior="smooth" className={`${sans.variable} ${serif.variable} h-full`}>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <ServiceWorkerRegister />
+      </body>
     </html>
   );
 }

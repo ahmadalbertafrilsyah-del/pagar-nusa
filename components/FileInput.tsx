@@ -66,7 +66,7 @@ export default function FileInput({
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-ink">{displayName}</p>
-              <p className="text-xs text-ink/55">{sizeText ? `${sizeText} · Tersimpan di Cloudinary` : "Berkas terunggah"}</p>
+              <p className="text-xs text-ink/55">{sizeText ? `${sizeText} · Tersimpan di Sistem` : "Berkas terunggah"}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -109,7 +109,7 @@ export default function FileInput({
         >
           <span className="flex items-center gap-2 text-sm font-semibold text-ink/70">
             {busy ? <Spinner className="h-4 w-4" /> : <IconUpload width={20} height={20} className="text-brand-700" />}
-            {busy ? "Mengunggah berkas ke Cloudinary…" : label}
+            {busy ? "Mengunggah berkas ke Sistem…" : label}
           </span>
           <span className="text-xs text-ink/50">PDF, Word, Excel, ZIP, atau Gambar · Maks. 10 MB</span>
         </button>

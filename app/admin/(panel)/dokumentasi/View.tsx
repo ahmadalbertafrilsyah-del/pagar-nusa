@@ -171,7 +171,7 @@ function AlbumEditor({ kegiatan, onClose }: { kegiatan: Kegiatan | null; onClose
     setMsg(
       gagal
         ? { ok: false, text: `${gagal} foto gagal diunggah.${lastError ? ` (${lastError})` : ""}` }
-        : { ok: true, text: `${list.length} foto berhasil diunggah ke Cloudinary.` },
+        : { ok: true, text: `${list.length} foto berhasil diunggah ke Sistem.` },
     );
   };
 
@@ -270,7 +270,7 @@ function AlbumEditor({ kegiatan, onClose }: { kegiatan: Kegiatan | null; onClose
           </button>
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
         </div>
-        <p className="mb-4 text-xs text-ink/50">Bisa memilih banyak foto sekaligus. Foto disimpan otomatis ke CDN Cloudinary.</p>
+        <p className="mb-4 text-xs text-ink/50">Bisa memilih banyak foto sekaligus. Foto disimpan otomatis ke Sistem.</p>
 
         {msg && <p className={`mb-4 rounded-md px-4 py-2.5 text-sm font-medium ${msg.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
 

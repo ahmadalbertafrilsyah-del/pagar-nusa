@@ -107,7 +107,7 @@ export default function ProfilView() {
 
       <aside className="space-y-6">
         <div className="rounded-md border border-ink/10 p-5 text-center">
-          <Image src={logoPNDarma} alt="Logo Pagar Nusa Darul Ma'arif" sizes="128px" className="mx-auto h-28 w-28 object-contain" />
+          <Image src={logoPNDarma} alt="Logo Pagar Nusa Darul Ma'arif" sizes="128px" loading="eager" className="mx-auto h-28 w-28 object-contain" />
           <p className="mt-3 font-bold text-ink">PR. Pagar Nusa PP. Darul Ma&apos;arif</p>
           <p className="text-sm text-ink/60">{s.namaOrganisasi}</p>
         </div>
