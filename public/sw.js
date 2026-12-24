@@ -4,7 +4,7 @@
  * Tidak menyimpan cache halaman lain, sehingga konten situs selalu terbaru.
  */
 // Naikkan versi ini setiap kali offline.html / game / sprite diubah.
-const CACHE = "pn-offline-v2";
+const CACHE = "pn-offline-v3";
 const OFFLINE_URL = "/offline.html";
 const ASSETS = [OFFLINE_URL, "/game/pesilat-runner.js", "/karakter/pesilat.webp", "/icon.png"];
 

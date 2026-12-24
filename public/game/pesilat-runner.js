@@ -74,13 +74,10 @@
     canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;";
     root.appendChild(canvas);
 
-    var sprite = document.createElement("img");
+    // Sprite hanya dipakai untuk badan bagian atas; kaki digambar & dianimasikan di canvas.
+    var sprite = new Image();
     sprite.src = spriteSrc;
-    sprite.alt = "";
-    sprite.draggable = false;
-    sprite.style.cssText =
-      "position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transition:filter .2s;";
-    root.appendChild(sprite);
+    var torso = null; // canvas berisi sprite yang dipotong di garis bawah baju
 
     var overlay = document.createElement("div");
     overlay.style.cssText =
@@ -99,7 +96,8 @@
     var PH = Math.round(Math.min(104, H * 0.44));
     var PW = Math.round(PH * 0.57);
     var PX = 0;
-    var runT = 0; // fase langkah untuk animasi lari
+    var runT = 0; // fase siklus lari (1 = satu siklus dua langkah)
+    var air = 0; // 0 = menapak, 1 = pose melayang penuh
 
     var state = "ready"; // ready | running | over
     var speed = START_SPEED;
@@ -158,8 +156,8 @@
         obstacles.push({ kind: kind, x: W + 20, w: w, h: w * 0.58 });
       }
       // Jarak minimum aman = jarak horizontal selama satu lompatan penuh
-      var air = (2 * JUMP_V) / GRAVITY;
-      var minGap = speed * air * 0.8 + 50;
+      var airTime = (2 * JUMP_V) / GRAVITY;
+      var minGap = speed * airTime * 0.8 + 50;
       nextGap = rand(minGap, minGap + speed * rand(0.35, 1.1));
     }
 
@@ -173,7 +171,6 @@
         if (flash > 0) return; // cegah langsung mulai ulang tanpa sengaja
         state = "running";
         reset();
-        sprite.style.filter = "";
         last = 0;
         loop();
       }
@@ -220,7 +217,9 @@
       }
 
       var dx = speed * dt;
-      runT += dt * (7 + speed / 90);
+      runT += dt * (1.9 + speed / 500);
+      var airTarget = playerY > 0.5 ? 1 : 0;
+      air += (airTarget - air) * Math.min(1, dt * (airTarget ? 14 : 22));
       groundOffset = (groundOffset + dx) % 40;
       hillOffset = (hillOffset + dx * 0.15) % 2000;
       for (var c = 0; c < clouds.length; c++) {
@@ -246,7 +245,6 @@
           hi = s;
           writeHi(hi);
         }
-        sprite.style.filter = "grayscale(1) brightness(1.15)";
       }
     }
 
@@ -362,29 +360,181 @@
       ctx.fillStyle = COLORS.text;
       ctx.fillText(pad(score), W - 14, 12);
 
-      // animasi lari: badan naik-turun tiap langkah, condong saat di udara
-      var bob = 0;
-      var tilt = 0;
-      var squash = 1;
-      if (state !== "over") {
-        if (playerY > 0.5) {
-          tilt = vy > 0 ? -8 : 6;
-        } else {
-          var ph = Math.sin(runT);
-          bob = Math.abs(ph) * 4;
-          tilt = ph * 2.5;
-          squash = 1 - Math.abs(Math.cos(runT)) * 0.035;
-        }
-      } else {
-        tilt = 14;
-      }
-      sprite.style.width = PW + "px";
-      sprite.style.height = PH + "px";
-      sprite.style.transformOrigin = "50% 100%";
-      sprite.style.transform =
-        "translate(" + PX + "px," + (groundY - PH - playerY - bob + 4) + "px) rotate(" + tilt + "deg) scaleY(" + squash + ")";
-
+      drawPlayer();
       renderOverlay();
+    }
+
+    // ---------- rig pesilat ----------
+    // Semua ukuran di bawah dalam satuan sprite (tinggi sprite = 260), titik (0,0) = tanah di bawah PX.
+    var S_H = 260;
+    var HIP_X = 74; // posisi pinggul pada sprite
+    var HIP_Y_SPRITE = 138;
+    var HIP_H = 113; // tinggi pinggul dari tanah saat berlari
+    var THIGH = 60;
+    var SHIN = 60;
+    var ANKLE_H = 9;
+    var STRIDE = 36; // jangkauan telapak di depan/belakang pinggul saat menapak
+    var STANCE = 0.38; // porsi siklus kaki menapak tanah
+    var PANTS_NEAR = "#2b2b2b";
+    var PANTS_FAR = "#141414";
+    var OUTLINE = "#0b0b0b";
+    var SKIN = "#e0a684";
+    var SKIN_FAR = "#c48a6a";
+    var SKIN_LINE = "#6b3a26";
+
+    function smooth(t) {
+      return t * t * (3 - 2 * t);
+    }
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function buildTorso() {
+      var nw = sprite.naturalWidth;
+      var nh = sprite.naturalHeight;
+      if (!nw || !nh) return;
+      var c = document.createElement("canvas");
+      c.width = nw;
+      c.height = nh;
+      var g = c.getContext("2d");
+      var u = nh / S_H;
+      // potong miring mengikuti garis bawah baju (belakang lebih tinggi dari depan)
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(nw, 0);
+      g.lineTo(nw, 152 * u);
+      g.lineTo(0, 127 * u);
+      g.closePath();
+      g.clip();
+      g.drawImage(sprite, 0, 0);
+      torso = c;
+    }
+
+    // Posisi pergelangan kaki (relatif pinggul, sumbu x ke depan) & sudut telapak untuk fase q (0..1)
+    function footAt(q) {
+      var x, lift, ang;
+      if (q < STANCE) {
+        // menapak: telapak bergerak lurus ke belakang mengikuti tanah
+        var s = q / STANCE;
+        x = STRIDE - 2 * STRIDE * s;
+        lift = 0;
+        ang = s < 0.15 ? -0.18 * (1 - s / 0.15) : s > 0.7 ? ((s - 0.7) / 0.3) * 0.55 : 0;
+      } else {
+        // mengayun: tumit menendang ke belakang-atas, lutut maju, lalu menjejak lagi
+        var t = (q - STANCE) / (1 - STANCE);
+        x = -STRIDE + 2 * STRIDE * smooth(t) - 8 * Math.sin(Math.PI * t) * (1 - t);
+        lift = 46 * Math.sin(Math.PI * Math.pow(t, 0.8));
+        ang = t < 0.45 ? 0.55 + 0.5 * Math.sin((Math.PI * t) / 0.45) : lerp(0.55, -0.18, (t - 0.45) / 0.55);
+      }
+      return { x: x, y: lift, a: ang };
+    }
+
+    function drawLeg(g, hipX, hipY, foot, near) {
+      var ax = hipX + foot.x;
+      var ay = -ANKLE_H - foot.y;
+      var dx = ax - hipX;
+      var dy = ay - hipY;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      var maxD = THIGH + SHIN - 0.5;
+      if (d > maxD) {
+        ax = hipX + (dx / d) * maxD;
+        ay = hipY + (dy / d) * maxD;
+        dx = ax - hipX;
+        dy = ay - hipY;
+        d = maxD;
+      }
+      var base = Math.atan2(dy, dx);
+      var cosA = (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d);
+      var alpha = Math.acos(Math.max(-1, Math.min(1, cosA)));
+      var ka = base - alpha; // lutut selalu menekuk ke depan
+      var kx = hipX + Math.cos(ka) * THIGH;
+      var ky = hipY + Math.sin(ka) * THIGH;
+
+      // telapak kaki (digambar dulu supaya ujung celana menutupi pergelangan)
+      g.save();
+      g.translate(ax, ay);
+      g.rotate(foot.a);
+      g.beginPath();
+      g.moveTo(-9, -4);
+      g.quadraticCurveTo(-12, 6, -6, ANKLE_H);
+      g.lineTo(24, ANKLE_H);
+      g.quadraticCurveTo(30, ANKLE_H - 1, 27, 3);
+      g.quadraticCurveTo(14, 0, 6, -6);
+      g.closePath();
+      g.fillStyle = near ? SKIN : SKIN_FAR;
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = SKIN_LINE;
+      g.stroke();
+      g.restore();
+
+      // celana: garis tepi gelap lalu isi
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      var cx = ax - Math.cos(Math.atan2(ay - ky, ax - kx)) * 5;
+      var cy = ay - Math.sin(Math.atan2(ay - ky, ax - kx)) * 5;
+      g.beginPath();
+      g.moveTo(hipX, hipY);
+      g.lineTo(kx, ky);
+      g.lineTo(cx, cy);
+      g.strokeStyle = OUTLINE;
+      g.lineWidth = 28;
+      g.stroke();
+      g.strokeStyle = near ? PANTS_NEAR : PANTS_FAR;
+      g.lineWidth = 23;
+      g.stroke();
+      if (near) {
+        // lipatan kain tipis agar celana tidak terlihat datar
+        g.beginPath();
+        g.moveTo(lerp(hipX, kx, 0.35), lerp(hipY, ky, 0.35) - 4);
+        g.lineTo(lerp(hipX, kx, 0.85), lerp(hipY, ky, 0.85) - 6);
+        g.strokeStyle = "rgba(255,255,255,0.09)";
+        g.lineWidth = 3;
+        g.stroke();
+      }
+    }
+
+    function drawPlayer() {
+      if (!torso) return;
+      var k = PH / S_H;
+      var SW = (S_H * sprite.naturalWidth) / sprite.naturalHeight;
+      var p = runT - Math.floor(runT);
+      var running = state !== "over";
+
+      // pinggul paling rendah saat telapak tepat di bawah badan, paling tinggi saat melayang
+      var drop = 4 * Math.cos(2 * Math.PI * (2 * p - STANCE));
+      var hipH = HIP_H - drop * (1 - air);
+      var hipY = -hipH;
+
+      var fa = footAt(p);
+      var fb = footAt((p + 0.5) % 1);
+      if (air > 0) {
+        // pose melompat: lutut depan terangkat, kaki belakang menjulur
+        var up = vy > 0 ? 1 : 0.6;
+        fa = { x: lerp(fa.x, 30, air), y: lerp(fa.y, 58 * up + 20, air), a: lerp(fa.a, -0.1, air) };
+        fb = { x: lerp(fb.x, -30, air), y: lerp(fb.y, 34, air), a: lerp(fb.a, 0.9, air) };
+      }
+      var tilt = 0;
+      if (running) {
+        tilt = Math.sin(2 * Math.PI * 2 * p) * 1.2 * (1 - air) - air * (vy / JUMP_V) * 6;
+      } else {
+        tilt = 12;
+      }
+
+      ctx.save();
+      if (!running && "filter" in ctx) ctx.filter = "grayscale(1) brightness(1.15)";
+      ctx.translate(PX, groundY + 3 - playerY);
+      ctx.scale(k, k);
+      ctx.translate(HIP_X, 0);
+      ctx.rotate((tilt * Math.PI) / 180);
+      ctx.translate(-HIP_X, 0);
+
+      drawLeg(ctx, HIP_X - 4, hipY + 2, fb, false);
+      drawLeg(ctx, HIP_X, hipY, fa, true);
+
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(torso, 0, hipY - HIP_Y_SPRITE, SW, S_H);
+      ctx.restore();
     }
 
     var lastOverlay = "";
@@ -475,6 +625,7 @@
     draw();
     function onSpriteLoad() {
       if (sprite.naturalWidth && sprite.naturalHeight) PW = Math.round((PH * sprite.naturalWidth) / sprite.naturalHeight);
+      buildTorso();
       draw();
     }
     if (sprite.complete && sprite.naturalWidth) onSpriteLoad();
@@ -485,7 +636,7 @@
     function idle(now) {
       if (destroyed) return;
       if (state === "ready") {
-        runT = now / 110;
+        runT = now / 1000 * 1.5;
         draw();
       }
       idleRaf = requestAnimationFrame(idle);
