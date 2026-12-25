@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [
+      // Tautan pendek pada barcode kartu anggota
+      { source: "/k/:nia", destination: "/cek-data?nia=:nia", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

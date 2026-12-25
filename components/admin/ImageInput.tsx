@@ -15,6 +15,7 @@ export default function ImageInput({
   aspect = "aspect-[16/10]",
   label = "Pilih gambar",
   disabled = false,
+  contain = false,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -24,6 +25,8 @@ export default function ImageInput({
   aspect?: string;
   label?: string;
   disabled?: boolean;
+  /** Tampilkan gambar utuh (tidak dipotong), mis. tanda tangan */
+  contain?: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -48,7 +51,11 @@ export default function ImageInput({
     <div>
       <div className={`relative overflow-hidden rounded-md border border-dashed border-ink/25 bg-paper ${aspect}`}>
         {value ? (
-          <img src={cloudinaryThumb(value, 900)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img
+            src={cloudinaryThumb(value, 900)}
+            alt=""
+            className={`absolute inset-0 h-full w-full ${contain ? "object-contain p-2" : "object-cover"}`}
+          />
         ) : (
           <button
             type="button"

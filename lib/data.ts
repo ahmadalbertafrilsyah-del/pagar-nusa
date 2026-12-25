@@ -109,6 +109,15 @@ export async function saveFormFields(fields: FormField[]): Promise<void> {
 
 const toDate = (v: unknown): Date | null => (v instanceof Timestamp ? v.toDate() : null);
 
+/**
+ * Tanggal verifikasi: dipertahankan bila sudah ada, diisi sekarang saat baru diverifikasi,
+ * dikosongkan bila status bukan Terverifikasi.
+ */
+function verifiedStamp(status: StatusSantri, prev: Date | null | undefined): unknown {
+  if (status !== "Terverifikasi") return null;
+  return prev ? Timestamp.fromDate(prev) : serverTimestamp();
+}
+
 function publicSubset(fields: FormField[], data: FieldValues): FieldValues {
   const out: FieldValues = {};
   for (const f of fields) {
@@ -172,6 +181,7 @@ export async function findByNia(raw: string): Promise<PublicSantri | null> {
     nama: d.nama,
     status: d.status,
     data: d.data ?? {},
+    diverifikasi: toDate(d.diverifikasi),
     updatedAt: toDate(d.updatedAt),
   };
 }
@@ -193,6 +203,7 @@ export async function listSantri(): Promise<Santri[]> {
       nama: v.nama ?? "",
       data: v.data ?? {},
       status: v.status ?? "Menunggu Verifikasi",
+      diverifikasi: toDate(v.diverifikasi),
       createdAt: toDate(v.createdAt),
       updatedAt: toDate(v.updatedAt),
     };
@@ -222,14 +233,16 @@ export async function adminSaveSantri(
     if (exists.exists()) throw new NiaTerdaftarError();
   }
   const createdAt: unknown = original?.createdAt ? Timestamp.fromDate(original.createdAt) : serverTimestamp();
+  const diverifikasi = verifiedStamp(status, original?.diverifikasi);
 
   const batch = writeBatch(db());
-  batch.set(ref, { nia, nama, data, status, createdAt, updatedAt: serverTimestamp() });
+  batch.set(ref, { nia, nama, data, status, diverifikasi, createdAt, updatedAt: serverTimestamp() });
   if (nia) {
     batch.set(doc(db(), "publik", nia), {
       nia,
       nama,
       status,
+      diverifikasi,
       data: publicSubset(fields, data),
       updatedAt: serverTimestamp(),
     });
@@ -254,7 +267,15 @@ export async function adminImportSantri(
   let added = 0;
   let updated = 0;
   let skipped = 0;
-  const ops: { id: string; nia: string; nama: string; data: FieldValues; status: StatusSantri; createdAt: unknown }[] = [];
+  const ops: {
+    id: string;
+    nia: string;
+    nama: string;
+    data: FieldValues;
+    status: StatusSantri;
+    diverifikasi: unknown;
+    createdAt: unknown;
+  }[] = [];
 
   for (const r of rows) {
     const nia = normalizeNia(r.values.nia ?? "");
@@ -272,6 +293,7 @@ export async function adminImportSantri(
       nama,
       data: { ...merged, nia, nama },
       status: r.status,
+      diverifikasi: verifiedStamp(r.status, old?.diverifikasi),
       createdAt: old?.createdAt ? Timestamp.fromDate(old.createdAt) : serverTimestamp(),
     });
     if (old) updated++;
@@ -287,6 +309,7 @@ export async function adminImportSantri(
         nama: o.nama,
         data: o.data,
         status: o.status,
+        diverifikasi: o.diverifikasi,
         createdAt: o.createdAt,
         updatedAt: serverTimestamp(),
       });
@@ -295,6 +318,7 @@ export async function adminImportSantri(
           nia: o.nia,
           nama: o.nama,
           status: o.status,
+          diverifikasi: o.diverifikasi,
           data: publicSubset(fields, o.data),
           updatedAt: serverTimestamp(),
         });
@@ -327,6 +351,11 @@ export async function syncPublicData(fields: FormField[]): Promise<number> {
         nia: s.nia,
         nama: s.nama,
         status: s.status,
+        // Data lama belum punya tanggal verifikasi: pakai waktu perubahan terakhir sebagai perkiraan
+        diverifikasi:
+          s.status !== "Terverifikasi"
+            ? null
+            : Timestamp.fromDate(s.diverifikasi ?? s.updatedAt ?? s.createdAt ?? new Date()),
         data: publicSubset(fields, s.data),
         updatedAt: serverTimestamp(),
       });

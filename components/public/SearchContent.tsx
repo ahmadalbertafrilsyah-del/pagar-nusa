@@ -7,9 +7,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { IconDownload, IconForm, IconSearch, Spinner } from "@/components/icons";
 import { cloudinaryThumb, extractFileName } from "@/lib/cloudinary";
 import { findByNia, firebaseErrorMessage, formatValue, normalizeNia } from "@/lib/data";
+import { pilihBlanko } from "@/lib/blanko";
 import { isFirebaseConfigured } from "@/lib/firebase";
-import { useFormFields } from "@/lib/hooks";
-import { isKtaField } from "@/lib/kta";
+import { useDaftarBlanko, useFormFields, useSiteSettings } from "@/lib/hooks";
+import { isiBarcode, isKtaField, ktaValue } from "@/lib/kta";
 import KartuAnggota from "./KartuAnggota";
 import type { PublicSantri } from "@/lib/types";
 
@@ -27,7 +28,11 @@ export default function SearchContent() {
   const [nia, setNia] = useState(initial);
   const [state, setState] = useState<State>({ kind: "idle" });
   const { fields } = useFormFields();
+  const { settings } = useSiteSettings();
+  const blankoList = useDaftarBlanko();
   const lastAuto = useRef<string | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [pdf, setPdf] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
 
   const search = useCallback(async (raw: string) => {
     const q = normalizeNia(raw);
@@ -51,6 +56,24 @@ export default function SearchContent() {
       search(initial);
     }
   }, [initial, search]);
+
+  const found = state.kind === "found" ? state.data : null;
+  const blanko = found && fields && blankoList ? pilihBlanko(blankoList.daftar, ktaValue(fields, found.data, "angkatan")) : null;
+  const origin = (settings?.siteUrl || (typeof window !== "undefined" ? window.location.origin : "")).replace(/\/+$/, "");
+  const barcode = found?.nia ? isiBarcode(found.nia, blanko?.isiBarcode ?? "tautan", origin) : "";
+
+  const downloadPdf = async () => {
+    if (!cardRef.current || !found) return;
+    setPdf({ busy: true, error: null });
+    try {
+      const { downloadKartuPdf } = await import("@/lib/kta-pdf");
+      const safe = `${found.nia}-${found.nama}`.replace(/[^a-z0-9-]+/gi, "-").replace(/-+/g, "-");
+      await downloadKartuPdf(cardRef.current, `Kartu-Anggota-${safe}.pdf`);
+      setPdf({ busy: false, error: null });
+    } catch {
+      setPdf({ busy: false, error: "Gagal membuat PDF. Periksa koneksi lalu coba lagi." });
+    }
+  };
 
   // Kolom tambahan yang diizinkan admin tampil di Cek Data, selain isian kartu
   const visibleFields = (fields ?? []).filter(
@@ -85,7 +108,7 @@ export default function SearchContent() {
             onChange={(e) => setNia(e.target.value)}
           />
           <button type="submit" className="btn-primary px-6 py-3" disabled={state.kind === "loading"}>
-            {state.kind === "loading" ? <Spinner /> : <IconSearch />} Cari Data
+            {state.kind === "loading" ? <Spinner /> : <IconSearch />} Cari
           </button>
         </div>
       </form>
@@ -116,15 +139,28 @@ export default function SearchContent() {
         </div>
       )}
 
-      {state.kind === "found" && !fields && (
+      {state.kind === "found" && (!fields || !blankoList) && (
         <div className="card flex items-center justify-center gap-3 p-8 text-ink/55">
           <Spinner /> Menyiapkan tanda pengenal…
         </div>
       )}
 
-      {state.kind === "found" && fields && (
+      {state.kind === "found" && fields && blankoList && (
         <div className="animate-rise space-y-4">
-          <KartuAnggota data={state.data} fields={fields} />
+          <KartuAnggota data={state.data} fields={fields} blanko={blanko} barcode={barcode} cardRef={cardRef} />
+
+          {state.data.status === "Terverifikasi" && (
+            <div className="mx-auto flex max-w-[440px] flex-col items-center gap-1.5">
+              <button type="button" className="btn-primary px-6" onClick={downloadPdf} disabled={pdf.busy}>
+                {pdf.busy ? <Spinner /> : <IconDownload />} {pdf.busy ? "Menyiapkan PDF…" : "Download PDF"}
+              </button>
+              {pdf.error && (
+                <p role="alert" className="text-center text-xs font-medium text-red-700">
+                  {pdf.error}
+                </p>
+              )}
+            </div>
+          )}
 
           {visibleFields.length > 0 && (
             <dl className="card mx-auto max-w-[440px] divide-y divide-ink/10 overflow-hidden">
@@ -159,7 +195,7 @@ export default function SearchContent() {
           )}
 
           <p className="mx-auto max-w-[440px] text-center text-xs text-ink/55">
-            Jika terdapat kesalahan data, silakan hubungi pengurus PR. Pagar Nusa PP. Darul Ma&apos;arif.
+            Jika terdapat kesalahan data, silakan hubungi pengurus Pagar Nusa Darul Ma&apos;arif.
           </p>
         </div>
       )}

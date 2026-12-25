@@ -159,3 +159,6 @@ export const IconUserPlus = (p: P) => (
 export const IconCopy = (p: P) => (
   <svg {...base(p)}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>
 );
+export const IconCard = (p: P) => (
+  <svg {...base(p)}><rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="8" cy="11" r="2" /><path d="M5 16c.6-1.3 1.7-2 3-2s2.4.7 3 2M14 10h5M14 14h3" /></svg>
+);

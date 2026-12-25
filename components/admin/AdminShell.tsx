@@ -4,19 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Logos from "@/components/Logos";
 import {
+  IconCard,
   IconDashboard,
   IconExternal,
   IconForm,
   IconImage,
-  IconLeft,
   IconLogout,
   IconMenu,
   IconNews,
   IconPanelLeft,
   IconQuote,
-  IconRight,
   IconSettings,
   IconStructure,
   IconUsers,
@@ -41,11 +39,17 @@ const NAV: NavItem[] = [
   { href: "/admin/berita", label: "Berita", icon: IconNews, group: "utama" },
   { href: "/admin/dokumentasi", label: "Dokumentasi", short: "Galeri", icon: IconImage, group: "utama" },
   { href: "/admin/santri", label: "Database Anggota", short: "Anggota", icon: IconUsers, group: "utama" },
+  { href: "/admin/blanko", label: "Blanko Kartu", short: "Blanko", icon: IconCard, group: "organisasi" },
   { href: "/admin/pengurus", label: "Struktural Pengurus", short: "Pengurus", icon: IconStructure, group: "organisasi" },
   { href: "/admin/testimoni", label: "Kata Mereka", icon: IconQuote, group: "organisasi" },
   { href: "/admin/formulir", label: "Formulir", short: "Formulir", icon: IconForm, group: "organisasi" },
   { href: "/admin/pengaturan", label: "Pengaturan Situs", short: "Pengaturan", icon: IconSettings, group: "organisasi" },
 ];
+
+const GROUPS = [
+  { key: "utama", label: "Kelola" },
+  { key: "organisasi", label: "Organisasi & Situs" },
+] as const;
 
 const STORAGE_KEY = "pn_admin_sidebar_collapsed";
 
@@ -138,283 +142,167 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
   const current = NAV.find((n) => isActive(n.href));
   const userInitial = (user.email?.[0] ?? "A").toUpperCase();
-  const utamaNav = NAV.filter((n) => n.group === "utama");
-  const orgNav = NAV.filter((n) => n.group === "organisasi");
 
-  const renderDesktopLink = (n: NavItem) => {
-    const active = isActive(n.href);
-    return (
-      <Link
-        key={n.href}
-        href={n.href}
-        title={collapsed ? n.label : undefined}
-        className={`group relative flex items-center rounded-xl text-sm font-semibold transition-all duration-200 ${
-          collapsed ? "mx-auto h-11 w-11 justify-center" : "gap-3 px-3.5 py-2.5"
-        } ${
-          active
-            ? "bg-gradient-to-r from-brand-700 to-brand-600 text-white shadow-sm shadow-brand-900/15"
-            : "text-ink/70 hover:bg-brand-50/80 hover:text-brand-800"
-        }`}
-      >
-        <n.icon width={20} height={20} className="shrink-0" />
-        {!collapsed && <span className="truncate">{n.label}</span>}
-        {collapsed && (
-          <span className="pointer-events-none invisible absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100">
-            {n.label}
-          </span>
+  const navLinks = (compact: boolean) =>
+    GROUPS.map((g, gi) => (
+      <div key={g.key} className={gi ? "mt-6" : ""}>
+        {compact ? (
+          gi > 0 && <div className="mx-auto mb-3 h-px w-6 bg-white/10" />
+        ) : (
+          <p className="mb-2 px-3 text-[11px] font-semibold tracking-[0.08em] text-white/35 uppercase">{g.label}</p>
         )}
-      </Link>
-    );
-  };
+        <div className="space-y-0.5">
+          {NAV.filter((n) => n.group === g.key).map((n) => {
+            const active = isActive(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active ? "page" : undefined}
+                title={compact ? n.label : undefined}
+                className={`group relative flex items-center rounded-md text-[14px] font-medium transition-colors ${
+                  compact ? "mx-auto h-10 w-10 justify-center" : "h-9 gap-3 px-3"
+                } ${active ? "bg-white/[0.08] text-white" : "text-white/55 hover:bg-white/[0.04] hover:text-white/90"}`}
+              >
+                {active && (
+                  <span className="absolute top-1/2 -left-3 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-gold-400" />
+                )}
+                <n.icon width={18} height={18} className={`shrink-0 ${active ? "text-gold-300" : ""}`} />
+                {!compact && <span className="truncate">{n.label}</span>}
+                {compact && (
+                  <span className="pointer-events-none invisible absolute left-full z-50 ml-3 rounded-md bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100">
+                    {n.label}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    ));
+
+  const brand = (compact: boolean) => (
+    <Link href="/admin" className="flex min-w-0 items-center gap-2.5" title="Panel Pengurus">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white p-1">
+        <Image src={logoPNDarma} alt="" sizes="36px" className="h-full w-full object-contain" />
+      </span>
+      {!compact && (
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[14px] font-semibold text-white">Pagar Nusa</span>
+          <span className="block truncate text-[12px] text-white/45">Rayon Darul Ma&apos;arif</span>
+        </span>
+      )}
+    </Link>
+  );
+
+  const account = (compact: boolean) => (
+    <div className={`flex items-center ${compact ? "flex-col gap-2" : "gap-2.5"}`}>
+      <span
+        title={compact ? user.email ?? undefined : undefined}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold-400 text-[13px] font-semibold text-brand-950"
+      >
+        {userInitial}
+      </span>
+      {!compact && (
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[12px] text-white/40">Masuk sebagai</span>
+          <span className="block truncate text-[13px] font-medium text-white/85">{user.email}</span>
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={logout}
+        title="Keluar"
+        aria-label="Keluar"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white/45 transition hover:bg-red-500/15 hover:text-red-300"
+      >
+        <IconLogout width={17} height={17} />
+      </button>
+    </div>
+  );
 
   return (
-    <div className="flex min-h-dvh flex-1 bg-[#f4f6f5]">
+    <div className="flex min-h-dvh flex-1 bg-[#f6f6f3]">
       {/* ==================== SIDEBAR DESKTOP ==================== */}
       <aside
-        className={`sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-ink/10 bg-white transition-[width] duration-300 ease-out-expo lg:flex ${
-          collapsed ? "w-[78px]" : "w-64"
+        className={`sticky top-0 z-30 hidden h-dvh shrink-0 flex-col bg-[#0b1711] transition-[width] duration-300 ease-out-expo lg:flex ${
+          collapsed ? "w-[72px]" : "w-60"
         }`}
       >
-        {/* Kepala Sidebar */}
-        <div
-          className={`flex h-16 shrink-0 items-center border-b border-ink/10 ${
-            collapsed ? "justify-center px-2" : "justify-between gap-2 px-4"
-          }`}
-        >
-          {collapsed ? (
-            <Link href="/admin" title="Admin Pagar Nusa" className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 p-1.5 transition hover:scale-105">
-              <Image src={logoPNDarma} alt="Admin Pagar Nusa" sizes="40px" className="h-full w-full object-contain" />
-            </Link>
-          ) : (
-            <Link href="/admin" className="flex min-w-0 items-center gap-2.5">
-              <Logos size={26} className="shrink-0 gap-0.5" />
-              <div className="min-w-0 border-l border-ink/15 pl-2.5">
-                <p className="truncate text-sm leading-tight font-extrabold text-ink">Admin Panel</p>
-                <p className="truncate text-[11px] text-ink/50">PN Darul Ma&apos;arif</p>
-              </div>
-            </Link>
-          )}
-        </div>
-
-        {/* Daftar Menu */}
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          <div className="space-y-1">
-            {!collapsed && (
-              <p className="mb-1.5 px-3 text-[10.5px] font-extrabold tracking-wider text-ink/40 uppercase">
-                Menu Utama
-              </p>
-            )}
-            {utamaNav.map(renderDesktopLink)}
-          </div>
-
-          <div className="space-y-1">
-            {collapsed ? (
-              <div className="mx-3 my-2 border-t border-ink/10" />
-            ) : (
-              <p className="mb-1.5 px-3 text-[10.5px] font-extrabold tracking-wider text-ink/40 uppercase">
-                Organisasi &amp; Situs
-              </p>
-            )}
-            {orgNav.map(renderDesktopLink)}
-          </div>
-        </nav>
-
-        {/* Kaki Sidebar: Tombol ciutkan / lebarkan */}
-        <div className="space-y-1 border-t border-ink/10 p-3">
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            title={collapsed ? "Lebarkan sidebar" : "Sembunyikan teks sidebar"}
-            className={`flex w-full items-center rounded-xl text-xs font-semibold text-ink/60 transition hover:bg-paper hover:text-ink ${
-              collapsed ? "h-10 justify-center" : "gap-2.5 px-3 py-2.5"
-            }`}
-          >
-            {collapsed ? <IconRight width={18} height={18} /> : <IconLeft width={18} height={18} />}
-            {!collapsed && <span>Ciutkan Sidebar</span>}
-          </button>
-        </div>
+        <div className={`flex h-14 shrink-0 items-center ${collapsed ? "justify-center" : "px-4"}`}>{brand(collapsed)}</div>
+        <nav className={`flex-1 overflow-y-auto py-4 ${collapsed ? "px-2" : "px-3"}`}>{navLinks(collapsed)}</nav>
+        <div className={`border-t border-white/[0.07] ${collapsed ? "px-2 py-3" : "p-3"}`}>{account(collapsed)}</div>
       </aside>
 
-      {/* ==================== KOLOM KANAN (HEADER + KONTEN) ==================== */}
+      {/* ==================== KOLOM KANAN ==================== */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Header Atas (Desktop & Mobile) */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-ink/10 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            {/* Tombol buka laci (Mobile/Tablet) */}
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-ink/[0.08] bg-[#f6f6f3]/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Buka navigasi admin"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ink/10 bg-paper/70 text-ink hover:bg-paper lg:hidden"
+              className="-ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink/70 hover:bg-ink/5 lg:hidden"
             >
               <IconMenu width={20} height={20} />
             </button>
-
-            {/* Tombol toggle sidebar (Desktop) */}
             <button
               type="button"
               onClick={toggleCollapsed}
-              aria-label={collapsed ? "Tampilkan sidebar penuh" : "Ciutkan sidebar menjadi ikon"}
-              title={collapsed ? "Tampilkan sidebar penuh" : "Ciutkan sidebar (hanya ikon)"}
-              className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ink/10 bg-paper/60 text-ink/75 transition hover:border-ink/25 hover:bg-paper hover:text-ink lg:flex"
+              aria-label={collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar"}
+              title={collapsed ? "Lebarkan sidebar" : "Ciutkan sidebar"}
+              className="-ml-2 hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink/50 transition hover:bg-ink/5 hover:text-ink lg:flex"
             >
-              <IconPanelLeft width={19} height={19} />
+              <IconPanelLeft width={18} height={18} />
             </button>
-
-            {/* Judul bagian aktif / Breadcrumb */}
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-ink/45">
-                <span className="hidden sm:inline">PR. Pagar Nusa PP. Darul Ma&apos;arif</span>
-                <span className="hidden sm:inline">/</span>
-                <span className="font-semibold text-brand-700">Panel Pengurus</span>
-              </div>
-              <p className="truncate text-base leading-tight font-extrabold text-ink sm:text-lg">
-                {current?.label ?? "Admin"}
-              </p>
-            </div>
+            <div className="hidden h-4 w-px bg-ink/15 lg:block" />
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[14px] lg:pl-2">
+              <span className="hidden text-ink/45 sm:inline">Panel Pengurus</span>
+              <span className="hidden text-ink/25 sm:inline">/</span>
+              <span className="truncate font-semibold text-ink">{current?.label ?? "Admin"}</span>
+            </nav>
           </div>
 
-          {/* Aksi Kanan Header */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-ink/15 bg-white px-3 text-xs font-bold text-ink/80 transition hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-800 sm:px-3.5 sm:text-sm"
-            >
-              <IconExternal width={16} height={16} className="text-brand-700" />
-              <span className="hidden sm:inline">Lihat Website</span>
-            </Link>
-
-            <div className="hidden h-6 w-px bg-ink/10 sm:block" />
-
-            {/* Info akun admin */}
-            <div className="hidden items-center gap-2.5 rounded-xl bg-paper/80 py-1.5 pr-3 pl-2 sm:flex">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-700 text-xs font-bold text-white">
-                {userInitial}
-              </span>
-              <span className="max-w-[170px] truncate text-xs font-semibold text-ink/80">
-                {user.email}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={logout}
-              title="Keluar dari Dashboard"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-red-200/80 bg-red-50/70 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100 sm:text-sm"
-            >
-              <IconLogout width={17} height={17} />
-              <span className="hidden md:inline">Keluar</span>
-            </button>
-          </div>
+          <Link
+            href="/"
+            target="_blank"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-ink/[0.12] bg-white px-2.5 text-[13px] font-medium text-ink/75 shadow-[0_1px_0_rgb(0_0_0/0.03)] transition hover:border-ink/25 hover:text-ink"
+          >
+            <IconExternal width={14} height={14} />
+            <span className="hidden sm:inline">Lihat situs</span>
+          </Link>
         </header>
 
-        {/* Konten Utama */}
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-10 sm:p-6 lg:p-8">
-          {children}
-        </main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-12 sm:px-6 lg:px-10 lg:pt-8">{children}</main>
       </div>
 
-      {/* ==================== LACI SIDEBAR MOBILE & TABLET ==================== */}
-      <div
-        className={`fixed inset-0 z-50 lg:hidden ${drawerOpen ? "visible" : "invisible"}`}
-        aria-hidden={!drawerOpen}
-      >
+      {/* ==================== LACI MOBILE & TABLET ==================== */}
+      <div className={`fixed inset-0 z-50 lg:hidden ${drawerOpen ? "visible" : "invisible"}`} aria-hidden={!drawerOpen}>
         <div
-          className={`absolute inset-0 bg-ink/50 backdrop-blur-xs transition-opacity duration-300 ${
-            drawerOpen ? "opacity-100" : "opacity-0"
-          }`}
+          className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${drawerOpen ? "opacity-100" : "opacity-0"}`}
           onClick={() => setDrawerOpen(false)}
         />
         <aside
           role="dialog"
           aria-modal="true"
           aria-label="Navigasi Admin"
-          className={`absolute inset-y-0 left-0 flex w-[84%] max-w-xs flex-col bg-white shadow-2xl transition-transform duration-300 ease-out-expo ${
+          className={`absolute inset-y-0 left-0 flex w-[82%] max-w-[280px] flex-col bg-[#0b1711] shadow-2xl transition-transform duration-300 ease-out-expo ${
             drawerOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
-          <div className="flex h-16 items-center justify-between border-b border-ink/10 px-4">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Logos size={24} className="shrink-0 gap-0.5" />
-              <span className="truncate text-sm font-extrabold text-ink">Admin Pagar Nusa</span>
-            </div>
+          <div className="flex h-14 items-center justify-between gap-2 px-4">
+            {brand(false)}
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Tutup menu"
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-ink/60 hover:bg-paper"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-white/50 hover:bg-white/5 hover:text-white"
             >
-              <IconX width={20} height={20} />
+              <IconX width={18} height={18} />
             </button>
           </div>
-
-          <nav className="flex-1 space-y-5 overflow-y-auto p-3.5">
-            <div className="space-y-1">
-              <p className="mb-1.5 px-3 text-[10.5px] font-extrabold tracking-wider text-ink/40 uppercase">
-                Menu Utama
-              </p>
-              {utamaNav.map((n) => {
-                const active = isActive(n.href);
-                return (
-                  <Link
-                    key={n.href}
-                    href={n.href}
-                    className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
-                      active
-                        ? "bg-brand-700 text-white shadow-sm"
-                        : "text-ink/75 hover:bg-paper"
-                    }`}
-                  >
-                    <n.icon width={20} height={20} />
-                    {n.label}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="space-y-1">
-              <p className="mb-1.5 px-3 text-[10.5px] font-extrabold tracking-wider text-ink/40 uppercase">
-                Organisasi &amp; Situs
-              </p>
-              {orgNav.map((n) => {
-                const active = isActive(n.href);
-                return (
-                  <Link
-                    key={n.href}
-                    href={n.href}
-                    className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-semibold transition ${
-                      active
-                        ? "bg-brand-700 text-white shadow-sm"
-                        : "text-ink/75 hover:bg-paper"
-                    }`}
-                  >
-                    <n.icon width={20} height={20} />
-                    {n.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
-
-          <div className="pb-safe border-t border-ink/10 p-3.5">
-            <div className="mb-2.5 flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-xs font-bold text-white">
-                {userInitial}
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-brand-700">Pengurus Aktif</p>
-                <p className="truncate text-xs text-ink/65">{user.email}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={logout}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-bold text-red-700 hover:bg-red-100"
-            >
-              <IconLogout width={18} height={18} /> Keluar
-            </button>
-          </div>
+          <nav className="flex-1 overflow-y-auto px-3 py-4">{navLinks(false)}</nav>
+          <div className="pb-safe border-t border-white/[0.07] p-3">{account(false)}</div>
         </aside>
       </div>
     </div>

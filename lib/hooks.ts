@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_BLANKO, getDaftarBlanko, type DaftarBlanko } from "./blanko";
 import { createCachedStore, useCachedStore } from "./cached-store";
 import { DEFAULT_SETTINGS } from "./defaults";
 import { getFormFields, getSiteSettings } from "./data";
@@ -10,11 +11,13 @@ import type { FormField, SiteSettings, StrukturPengurus } from "./types";
 const settingsStore = createCachedStore<SiteSettings>(getSiteSettings, () => DEFAULT_SETTINGS);
 const fieldsStore = createCachedStore<FormField[]>(getFormFields);
 const strukturStore = createCachedStore<StrukturPengurus>(getStrukturPengurus, () => DEFAULT_STRUKTUR);
+const blankoStore = createCachedStore<DaftarBlanko>(getDaftarBlanko, () => DEFAULT_BLANKO);
 
 export function clearConfigCache() {
   settingsStore.clear();
   fieldsStore.clear();
   strukturStore.clear();
+  blankoStore.clear();
 }
 
 export function useSiteSettings() {
@@ -29,4 +32,9 @@ export function useFormFields() {
 
 export function useStrukturPengurus() {
   return useCachedStore(strukturStore, DEFAULT_STRUKTUR).value;
+}
+
+/** Daftar blanko kartu per angkatan; `null` selama masih dimuat. */
+export function useDaftarBlanko() {
+  return useCachedStore(blankoStore, DEFAULT_BLANKO).value;
 }

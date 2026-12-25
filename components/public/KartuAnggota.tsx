@@ -1,10 +1,14 @@
 /* eslint-disable @next/next/no-img-element -- pas foto dari Cloudinary */
 import Image from "next/image";
+import type { Ref } from "react";
 import { IconCheck, IconUsers } from "@/components/icons";
-import { FOTO_FIELD_ID, ktaValue, pasFotoUrl } from "@/lib/kta";
+import type { BlankoKartu } from "@/lib/blanko";
+import { FOTO_FIELD_ID, isiKartu, pasFotoUrl } from "@/lib/kta";
 import type { FormField, PublicSantri } from "@/lib/types";
 import logoPN from "@/public/Logo PN.png";
 import logoPNDarma from "@/public/Logo PN Darma.png";
+import Barcode from "./Barcode";
+import KartuBlanko from "./KartuBlanko";
 
 const STATUS_STYLE: Record<string, string> = {
   Terverifikasi: "bg-brand-700 text-white ring-brand-300/60",
@@ -13,16 +17,41 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 /** Kartu tanda pengenal anggota/santri (bukan KTA Nasional). */
-export default function KartuAnggota({ data, fields }: { data: PublicSantri; fields: FormField[] }) {
+export default function KartuAnggota({
+  data,
+  fields,
+  blanko = null,
+  barcode = "",
+  cardRef,
+}: {
+  data: PublicSantri;
+  fields: FormField[];
+  /** Blanko sesuai angkatan; null = desain bawaan */
+  blanko?: BlankoKartu | null;
+  /** Isi barcode (tautan Cek Data / NIA) */
+  barcode?: string;
+  /** Elemen yang diekspor ke PDF */
+  cardRef?: Ref<HTMLDivElement>;
+}) {
   const foto = data.data[FOTO_FIELD_ID] ?? "";
-  const angkatan = ktaValue(fields, data.data, "angkatan");
-  const asal = ktaValue(fields, data.data, "asalLatihan");
+  const isi = isiKartu(fields, data);
+  const angkatan = isi.angkatan;
+  const asal = isi.asalLatihan;
   const verified = data.status === "Terverifikasi";
 
   return (
-    <figure className="mx-auto w-full max-w-[480px]">
+    <figure className={`mx-auto w-full ${blanko ? "max-w-[560px]" : "max-w-[480px]"}`}>
       {/* Ukuran dikunci seperti KTA (ID-1, 85,6 x 54 mm, landscape); isi diskalakan mengikuti lebar kartu */}
-      <div className="@container">
+      <div className="@container" ref={cardRef}>
+        {blanko ? (
+          <KartuBlanko
+            blanko={blanko}
+            isi={isi}
+            foto={foto}
+            barcode={barcode}
+            watermark={verified ? undefined : data.status === "Nonaktif" ? "Nonaktif" : "Belum terverifikasi"}
+          />
+        ) : (
         <div
           role="group"
           aria-label={`Tanda pengenal anggota ${data.nama}`}
@@ -98,12 +127,22 @@ export default function KartuAnggota({ data, fields }: { data: PublicSantri; fie
             </div>
           </div>
 
-          {/* Keterangan */}
-          <p className="shrink-0 border-t border-white/10 bg-black/30 px-[4.2cqw] py-[1.6cqw] text-[1.95cqw] leading-snug text-white/65">
-            <b className="text-gold-300">Bukan KTA Nasional.</b> Kartu ini merupakan tanda pengenal bahwa yang
-            bersangkutan benar-benar Anggota/Santri Pagar Nusa Rayon Darul Ma&apos;arif.
-          </p>
+          {/* Keterangan + barcode */}
+          <div className="flex shrink-0 items-center gap-[3cqw] border-t border-white/10 bg-black/30 px-[4.2cqw] py-[1.4cqw]">
+            <p className="min-w-0 flex-1 text-[1.85cqw] leading-snug text-white/65">
+              <b className="text-gold-300">Bukan KTA Nasional.</b> Kartu ini merupakan tanda pengenal bahwa yang
+              bersangkutan benar-benar Anggota/Santri Pagar Nusa Rayon Darul Ma&apos;arif.
+            </p>
+            {barcode && (
+              <Barcode
+                value={barcode}
+                label={`Barcode cek data ${data.nama}`}
+                className="h-[6cqw] w-[34cqw] shrink-0 rounded-[0.6cqw]"
+              />
+            )}
+          </div>
         </div>
+        )}
       </div>
 
       {!verified && (

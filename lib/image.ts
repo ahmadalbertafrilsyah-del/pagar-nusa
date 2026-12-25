@@ -24,12 +24,13 @@ export async function compressImageToFile(file: File, maxDim = 1600, quality = 0
   if (!ctx) return file;
   ctx.drawImage(bitmap, 0, 0, w, h);
 
+  // PNG (mis. tanda tangan transparan) jangan jatuh ke JPEG agar latar transparan tidak hilang
   const blob =
     (await canvasToBlob(canvas, "image/webp", quality)) ??
-    (await canvasToBlob(canvas, "image/jpeg", quality));
+    (await canvasToBlob(canvas, file.type === "image/png" ? "image/png" : "image/jpeg", quality));
   if (!blob) return file;
 
-  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const ext = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
   const baseName = file.name.replace(/\.[^.]+$/, "") || "foto";
   return new File([blob], `${baseName}.${ext}`, { type: blob.type });
 }

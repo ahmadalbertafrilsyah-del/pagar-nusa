@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import StatusBadge from "@/components/StatusBadge";
 import {
   IconArrowRight,
-  IconCheck,
+  IconCard,
   IconFile,
   IconForm,
   IconImage,
@@ -13,10 +13,8 @@ import {
   IconPlus,
   IconQuote,
   IconSettings,
-  IconShield,
   IconStructure,
   IconUpload,
-  IconUsers,
   Spinner,
 } from "@/components/icons";
 import { adminListBerita, listKegiatan } from "@/lib/content";
@@ -62,255 +60,234 @@ export default function DashboardPage() {
   }, []);
 
   const count = (status?: string) => (items ?? []).filter((s) => !status || s.status === status).length;
+  const total = count();
+  const verified = count("Terverifikasi");
+  const pending = count("Menunggu Verifikasi");
+  const inactive = count("Nonaktif");
+  const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
+  const num = (n: number | null) => (n === null ? "–" : n.toLocaleString("id-ID"));
+
+  const now = new Date();
+  const jam = now.getHours();
+  const sapaan = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
+  const tanggal = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   const stats = [
+    { label: "Total anggota", value: items ? total : null, foot: "Seluruh data terdaftar" },
     {
-      label: "Total Anggota",
-      value: count(),
-      sub: "Seluruh data terdaftar",
-      icon: IconUsers,
-      cardCls: "bg-gradient-to-br from-brand-800 to-brand-950 text-white shadow-md shadow-brand-950/10",
-      iconCls: "bg-white/15 text-gold-300",
-      subCls: "text-white/70",
+      label: "Menunggu verifikasi",
+      value: items ? pending : null,
+      foot: pending ? "Perlu diperiksa" : "Tidak ada antrean",
+      alert: pending > 0,
+      href: "/admin/santri",
     },
+    { label: "Terverifikasi", value: items ? verified : null, foot: items ? `${pct(verified)}% dari total` : "" },
     {
-      label: "Menunggu Verifikasi",
-      value: count("Menunggu Verifikasi"),
-      sub: "Perlu diperiksa pengurus",
-      icon: IconShield,
-      cardCls: "border border-amber-200/80 bg-white text-ink shadow-2xs",
-      iconCls: "bg-amber-100 text-amber-800",
-      subCls: "text-ink/50",
-    },
-    {
-      label: "Terverifikasi",
-      value: count("Terverifikasi"),
-      sub: "Anggota aktif resmi",
-      icon: IconCheck,
-      cardCls: "border border-brand-200/80 bg-white text-ink shadow-2xs",
-      iconCls: "bg-brand-100 text-brand-800",
-      subCls: "text-ink/50",
-    },
-    {
-      label: "Berita & Album",
+      label: "Berita & album",
       value: konten ? konten.berita + konten.album : null,
-      sub: konten ? `${konten.berita} berita · ${konten.album} album` : "Memuat konten…",
-      icon: IconNews,
-      cardCls: "border border-ink/10 bg-white text-ink shadow-2xs",
-      iconCls: "bg-paper-2 text-ink/75",
-      subCls: "text-ink/50",
+      foot: konten ? `${konten.berita} berita · ${konten.album} album · ${konten.draf} draf` : "",
     },
   ];
 
-  const quickMenus = [
-    {
-      href: "/admin/berita",
-      icon: IconNews,
-      title: "Berita & Pengumuman",
-      text: konten ? `${konten.berita} terbit · ${konten.draf} draf` : "Tulis & terbitkan berita.",
-    },
-    {
-      href: "/admin/dokumentasi",
-      icon: IconImage,
-      title: "Dokumentasi",
-      text: konten ? `${konten.album} album kegiatan` : "Unggah foto kegiatan.",
-    },
-    {
-      href: "/admin/santri",
-      icon: IconUsers,
-      title: "Database Anggota",
-      text: items ? `${items.length} anggota terdaftar` : "Verifikasi, impor Excel & ekspor CSV.",
-    },
-    {
-      href: "/admin/pengurus",
-      icon: IconStructure,
-      title: "Struktural Pengurus",
-      text: "Susun bagian & daftar pengurus.",
-    },
-    {
-      href: "/admin/testimoni",
-      icon: IconQuote,
-      title: "Kata Mereka",
-      text: kesanMenunggu ? `${kesanMenunggu} menunggu persetujuan` : "Kesan & pesan anggota.",
-    },
-    {
-      href: "/admin/formulir",
-      icon: IconForm,
-      title: "Atur Formulir",
-      text: "Susun kolom & unggahan berkas.",
-    },
-    {
-      href: "/admin/pengaturan",
-      icon: IconSettings,
-      title: "Pengaturan & SEO",
-      text: "Beranda, profil, peta & Google SEO.",
-    },
+  const modules = [
+    { href: "/admin/berita", icon: IconNews, title: "Berita & pengumuman", meta: konten ? `${konten.berita} terbit` : "" },
+    { href: "/admin/dokumentasi", icon: IconImage, title: "Dokumentasi", meta: konten ? `${konten.album} album` : "" },
+    { href: "/admin/blanko", icon: IconCard, title: "Blanko kartu anggota", meta: "" },
+    { href: "/admin/pengurus", icon: IconStructure, title: "Struktural pengurus", meta: "" },
+    { href: "/admin/testimoni", icon: IconQuote, title: "Kata Mereka", meta: kesanMenunggu ? `${kesanMenunggu} menunggu` : "" },
+    { href: "/admin/formulir", icon: IconForm, title: "Formulir", meta: "" },
+    { href: "/admin/pengaturan", icon: IconSettings, title: "Pengaturan & SEO", meta: "" },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Banner Sambutan & Pintasan Cepat */}
-      <div className="relative overflow-hidden rounded-2xl border border-brand-900/20 bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 p-5 text-white shadow-sm sm:p-6">
-        <div className="pointer-events-none absolute -top-20 -right-12 h-56 w-56 rounded-full bg-gold-400/15 blur-3xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-bold tracking-widest text-gold-300 uppercase">Dashboard Pengurus</p>
-            <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">PR. Pagar Nusa PP. Darul Ma&apos;arif</h1>
-            <p className="mt-1 text-sm text-white/75">
-              Kelola berita, dokumentasi, verifikasi anggota, struktural pengurus, dan pengaturan situs.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/admin/berita" className="btn-gold min-h-10 px-3.5 py-2 text-xs font-bold sm:text-sm">
-              <IconPlus width={16} height={16} /> Tulis Berita
-            </Link>
-            <Link
-              href="/admin/dokumentasi"
-              className="btn min-h-10 border border-white/25 bg-white/10 px-3.5 py-2 text-xs text-white hover:bg-white/20 sm:text-sm"
-            >
-              <IconImage width={16} height={16} /> Dokumentasi
-            </Link>
-          </div>
+    <div className="space-y-8">
+      {/* Sapaan */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[13px] text-ink/50 first-letter:uppercase">{tanggal}</p>
+          <h1 className="mt-1 text-[26px] leading-tight font-semibold tracking-tight text-ink">{sapaan}</h1>
+          <p className="mt-1 text-[15px] text-ink/60">Ringkasan PR. Pagar Nusa PP. Darul Ma&apos;arif hari ini.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/santri?import=1" className="btn-outline min-h-9 px-3 py-1.5 text-[13px]">
+            <IconUpload width={15} height={15} /> Import Excel
+          </Link>
+          <Link href="/admin/berita" className="btn min-h-9 bg-ink px-3 py-1.5 text-[13px] text-white hover:bg-ink-2">
+            <IconPlus width={15} height={15} /> Tulis berita
+          </Link>
         </div>
       </div>
 
-      {/* Notifikasi Kesan Menunggu */}
       {kesanMenunggu > 0 && (
         <Link
           href="/admin/testimoni"
-          className="flex items-center gap-3 rounded-xl border border-gold-500/50 bg-gold-300/25 px-4 py-3 text-sm font-semibold text-ink transition hover:bg-gold-300/40"
+          className="group flex items-center gap-3 rounded-lg border border-gold-500/30 bg-gold-300/20 px-4 py-2.5 text-[14px] text-ink/80 transition hover:bg-gold-300/30"
         >
-          <IconQuote width={18} height={18} className="shrink-0 text-gold-600" />
-          <span>{kesanMenunggu} kiriman &ldquo;Kata Mereka&rdquo; menunggu persetujuan Anda</span>
-          <IconArrowRight width={16} height={16} className="ml-auto shrink-0" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-gold-500" />
+          <span>
+            <b className="font-semibold text-ink">{kesanMenunggu} kiriman Kata Mereka</b> menunggu persetujuan
+          </span>
+          <span className="ml-auto flex items-center gap-1 text-[13px] font-medium text-ink/60 group-hover:text-ink">
+            Tinjau <IconArrowRight width={14} height={14} />
+          </span>
         </Link>
       )}
 
-      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
+      {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
 
-      {/* Kartu Statistik */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className={`rounded-2xl p-4 sm:p-5 ${s.cardCls}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold tracking-wide uppercase opacity-80">{s.label}</p>
-                <p className="mt-2 text-3xl leading-none font-extrabold sm:text-4xl">
-                  {items && s.value !== null ? s.value : "–"}
-                </p>
+      {/* Statistik */}
+      <section aria-label="Statistik" className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white">
+        <dl className="grid grid-cols-2 lg:grid-cols-4">
+          {stats.map((s, i) => {
+            const body = (
+              <>
+                <dt className="flex items-center gap-2 text-[13px] text-ink/55">
+                  {s.label}
+                  {s.alert && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
+                </dt>
+                <dd className="mt-2 text-[32px] leading-none font-semibold tracking-tight text-ink tabular-nums">
+                  {num(s.value)}
+                </dd>
+                <dd className="mt-2 truncate text-[12.5px] text-ink/45">{s.foot || "\u00a0"}</dd>
+              </>
+            );
+            const cls = `block p-5 ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${
+              i === 2 ? "lg:border-l" : ""
+            } border-ink/[0.07]`;
+            return s.href ? (
+              <Link key={s.label} href={s.href} className={`${cls} transition hover:bg-ink/[0.015]`}>
+                {body}
+              </Link>
+            ) : (
+              <div key={s.label} className={cls}>
+                {body}
               </div>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.iconCls}`}>
-                <s.icon width={20} height={20} />
-              </span>
-            </div>
-            <p className={`mt-3 text-xs font-medium ${s.subCls}`}>{s.sub}</p>
+            );
+          })}
+        </dl>
+
+        {/* Komposisi status keanggotaan */}
+        <div className="border-t border-ink/[0.07] px-5 py-4">
+          <div className="flex h-1.5 overflow-hidden rounded-full bg-ink/[0.06]">
+            {total > 0 && (
+              <>
+                <span className="bg-brand-600 transition-[width] duration-700" style={{ width: `${pct(verified)}%` }} />
+                <span className="bg-amber-400 transition-[width] duration-700" style={{ width: `${pct(pending)}%` }} />
+                <span className="bg-ink/25 transition-[width] duration-700" style={{ width: `${pct(inactive)}%` }} />
+              </>
+            )}
           </div>
-        ))}
-      </div>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-ink/55">
+            {[
+              ["bg-brand-600", "Terverifikasi", verified],
+              ["bg-amber-400", "Menunggu", pending],
+              ["bg-ink/25", "Nonaktif", inactive],
+            ].map(([dot, label, n]) => (
+              <li key={label as string} className="flex items-center gap-1.5">
+                <span className={`h-2 w-2 rounded-[3px] ${dot}`} />
+                {label} <span className="font-medium text-ink/80 tabular-nums">{items ? n : "–"}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-      {/* Pendaftar Terbaru + Pintasan Menu */}
-      <div className="grid gap-6 xl:grid-cols-12">
-        {/* Pendaftar Terbaru */}
-        <div className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-2xs xl:col-span-7">
-          <div className="border-b border-ink/10 px-5 py-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-extrabold text-ink">Database Pendataan Anggota</h2>
-                <p className="text-xs text-ink/50">
-                  {items ? `${items.length} anggota tersimpan` : "Memuat…"} &middot; data terbaru dari formulir pendataan
-                </p>
-              </div>
-              <Link href="/admin/santri" className="shrink-0 text-xs font-bold text-brand-700 hover:underline sm:text-sm">
-                Lihat semua &rsaquo;
-              </Link>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Pendaftar terbaru */}
+        <section className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white">
+          <div className="flex items-center justify-between gap-3 px-5 py-4">
+            <div>
+              <h2 className="text-[15px] font-semibold text-ink">Pendaftar terbaru</h2>
+              <p className="text-[13px] text-ink/50">{items ? `${items.length} anggota tersimpan` : "Memuat…"}</p>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link href="/admin/santri" className="btn-primary min-h-9 px-3 py-1.5 text-xs sm:text-sm">
-                <IconUsers width={16} height={16} /> Buka Database
-              </Link>
-              <Link href="/admin/santri?import=1" className="btn-outline min-h-9 px-3 py-1.5 text-xs sm:text-sm">
-                <IconUpload width={16} height={16} /> Import Excel
-              </Link>
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={unduhTemplate}
                 disabled={templateBusy}
-                className="btn-outline min-h-9 px-3 py-1.5 text-xs sm:text-sm"
+                className="btn-ghost min-h-8 px-2.5 py-1 text-[13px]"
               >
-                {templateBusy ? <Spinner className="h-4 w-4" /> : <IconFile width={16} height={16} />} Template Excel
+                {templateBusy ? <Spinner className="h-4 w-4" /> : <IconFile width={15} height={15} />}
+                <span className="hidden sm:inline">Template Excel</span>
               </button>
+              <Link href="/admin/santri" className="btn-ghost min-h-8 px-2.5 py-1 text-[13px] text-brand-700">
+                Lihat semua <IconArrowRight width={14} height={14} />
+              </Link>
             </div>
           </div>
+
           {!items && !error ? (
-            <div className="flex items-center justify-center gap-2 p-10 text-sm text-ink/55">
+            <div className="flex items-center justify-center gap-2 border-t border-ink/[0.07] p-10 text-sm text-ink/55">
               <Spinner /> Memuat data…
             </div>
           ) : items && items.length === 0 ? (
-            <div className="p-10 text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-paper text-ink/40">
-                <IconUsers width={22} height={22} />
-              </span>
-              <p className="mt-3 text-sm font-semibold text-ink/70">Belum ada data anggota</p>
-              <p className="mt-0.5 text-xs text-ink/50">Data pendaftar baru dari halaman Pendataan akan muncul di sini.</p>
+            <div className="border-t border-ink/[0.07] px-5 py-12 text-center">
+              <p className="text-[14px] font-medium text-ink/70">Belum ada data anggota</p>
+              <p className="mt-1 text-[13px] text-ink/45">Pendaftar dari formulir pendataan akan muncul di sini.</p>
             </div>
           ) : (
-            <ul className="divide-y divide-ink/10">
-              {(items ?? []).slice(0, 6).map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-paper/50">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">
-                      {s.nama.charAt(0).toUpperCase() || "?"}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-ink">{s.nama}</p>
-                      <p className="truncate text-xs text-ink/55">
-                        {s.nia ? (
-                          <>
-                            NIA <span className="font-semibold text-brand-700">{s.nia}</span>
-                          </>
-                        ) : (
-                          "Tanpa NIA"
-                        )}{" "}
-                        &middot; {formatDateTime(s.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                  <StatusBadge status={s.status} />
-                </li>
-              ))}
-            </ul>
+            <table className="w-full text-left text-[14px]">
+              <thead className="border-y border-ink/[0.07] bg-ink/[0.015] text-[12px] text-ink/45">
+                <tr>
+                  <th className="px-5 py-2 font-medium">Nama</th>
+                  <th className="hidden px-3 py-2 font-medium md:table-cell">NIA</th>
+                  <th className="hidden px-3 py-2 font-medium lg:table-cell">Terdaftar</th>
+                  <th className="px-5 py-2 text-right font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/[0.06]">
+                {(items ?? []).slice(0, 6).map((s) => (
+                  <tr key={s.id} className="transition hover:bg-ink/[0.015]">
+                    <td className="max-w-0 px-5 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[12px] font-semibold text-brand-800 ring-1 ring-brand-700/10">
+                          {s.nama.charAt(0).toUpperCase() || "?"}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-ink">{s.nama}</p>
+                          <p className="truncate text-[12px] text-ink/45 md:hidden">{s.nia || "Tanpa NIA"}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="hidden px-3 py-3 font-mono text-[13px] text-ink/70 tabular-nums md:table-cell">
+                      {s.nia || <span className="text-ink/35">—</span>}
+                    </td>
+                    <td className="hidden px-3 py-3 text-[13px] whitespace-nowrap text-ink/50 lg:table-cell">
+                      {formatDateTime(s.createdAt)}
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      <StatusBadge status={s.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-        </div>
+        </section>
 
-        {/* Menu Cepat */}
-        <div className="xl:col-span-5">
-          <div className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-2xs">
-            <div className="border-b border-ink/10 px-5 py-4">
-              <h2 className="text-lg font-extrabold text-ink">Kelola Konten &amp; Situs</h2>
-              <p className="text-xs text-ink/50">Akses cepat ke seluruh modul pengaturan</p>
-            </div>
-            <div className="divide-y divide-ink/8">
-              {quickMenus.map((q) => (
+        {/* Modul */}
+        <section className="h-fit overflow-hidden rounded-xl border border-ink/[0.08] bg-white">
+          <h2 className="px-5 pt-4 pb-2 text-[15px] font-semibold text-ink">Modul</h2>
+          <ul className="px-2 pb-2">
+            {modules.map((m) => (
+              <li key={m.href}>
                 <Link
-                  key={q.href}
-                  href={q.href}
-                  className="group flex items-center gap-3.5 px-5 py-3.5 transition hover:bg-brand-50/50"
+                  href={m.href}
+                  className="group flex items-center gap-3 rounded-md px-3 py-2.5 text-[14px] text-ink/75 transition hover:bg-ink/[0.03] hover:text-ink"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-700 group-hover:text-white">
-                    <q.icon width={19} height={19} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-ink group-hover:text-brand-800">
-                      {q.title}
-                    </span>
-                    <span className="block truncate text-xs text-ink/55">{q.text}</span>
-                  </span>
-                  <IconArrowRight width={16} height={16} className="shrink-0 text-ink/35 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" />
+                  <m.icon width={17} height={17} className="shrink-0 text-ink/40 group-hover:text-brand-700" />
+                  <span className="min-w-0 flex-1 truncate">{m.title}</span>
+                  {m.meta && <span className="shrink-0 text-[12px] text-ink/40 tabular-nums">{m.meta}</span>}
+                  <IconArrowRight
+                    width={14}
+                    height={14}
+                    className="shrink-0 text-ink/25 transition group-hover:translate-x-0.5 group-hover:text-ink/60"
+                  />
                 </Link>
-              ))}
-            </div>
-          </div>
-        </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );

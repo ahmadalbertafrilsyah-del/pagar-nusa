@@ -93,6 +93,8 @@ export type Santri = {
   nama: string;
   data: FieldValues;
   status: StatusSantri;
+  /** Waktu pertama kali berstatus Terverifikasi (tanggal penerbitan kartu) */
+  diverifikasi: Date | null;
   createdAt: Date | null;
   updatedAt: Date | null;
 };
@@ -102,6 +104,7 @@ export type PublicSantri = {
   nama: string;
   status: StatusSantri;
   data: FieldValues;
+  diverifikasi: Date | null;
   updatedAt: Date | null;
 };
 
