@@ -21,6 +21,7 @@ import {
   IconX,
   Spinner,
 } from "@/components/icons";
+import { ensurePublicDataCurrent } from "@/lib/data";
 import { isFirebaseConfigured } from "@/lib/firebase";
 import logoPNDarma from "@/public/Logo PN Darma.png";
 import { clearAdminServerSession, useAuth } from "./AuthProvider";
@@ -100,6 +101,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       document.removeEventListener("keydown", onKey);
     };
   }, [drawerOpen]);
+
+  // Data Cek Data (isian kartu) anggota lama diperbarui sekali bila kolom kartu bertambah
+  useEffect(() => {
+    if (!admin) return;
+    ensurePublicDataCurrent().catch((e) => console.error("Sinkronisasi data Cek Data gagal:", e));
+  }, [admin]);
 
   useEffect(() => {
     if (isFirebaseConfigured && !loading && !user) {

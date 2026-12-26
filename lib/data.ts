@@ -365,6 +365,22 @@ export async function syncPublicData(fields: FormField[]): Promise<number> {
   return all.length;
 }
 
+/**
+ * Naikkan angka ini setiap kali daftar kolom yang disalin ke koleksi publik berubah
+ * (mis. kolom kartu baru), agar data anggota lama ikut diperbarui otomatis.
+ * 2 = tempat/tanggal lahir & alamat ikut kartu.
+ */
+const PUBLIK_VERSI = 2;
+
+/** Dipanggil dari panel admin: sinkronkan ulang koleksi publik bila masih versi lama. */
+export async function ensurePublicDataCurrent(): Promise<void> {
+  const ref = doc(db(), "config", "publik");
+  const snap = await getDoc(ref);
+  if ((snap.data()?.versi ?? 0) >= PUBLIK_VERSI) return;
+  await syncPublicData(await getFormFields());
+  await setDoc(ref, { versi: PUBLIK_VERSI }, { merge: true });
+}
+
 /* ------------------------------------------------------------- Helpers --- */
 
 export function formatValue(field: FormField | undefined, value: string | undefined): string {
