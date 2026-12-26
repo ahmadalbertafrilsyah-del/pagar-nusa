@@ -99,7 +99,7 @@ export default function KartuAnggota({
             <div className="relative aspect-[3/4] h-full shrink-0">
             <div className="h-full w-full overflow-hidden rounded-[1.2cqw] bg-white/10 shadow-lg ring-[0.5cqw] ring-white/80">
               {foto ? (
-                <img src={pasFotoUrl(foto, 300)} alt={`Pas foto ${data.nama}`} className="h-full w-full object-cover" />
+                <img src={pasFotoUrl(foto, 300)} data-hd={pasFotoUrl(foto, 1200, true)} alt={`Pas foto ${data.nama}`} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-[1cqw] bg-gradient-to-b from-white/15 to-white/5 text-white/50">
                   <IconUsers className="h-[6cqw] w-[6cqw]" />

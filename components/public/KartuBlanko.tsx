@@ -4,7 +4,7 @@
 import { Arimo } from "next/font/google";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { ELEMEN_INFO, ELEMEN_KEYS, type BlankoKartu, type ElemenKartu, type ElemenKey } from "@/lib/blanko";
-import { cloudinaryThumb } from "@/lib/cloudinary";
+import { cloudinaryHd, cloudinaryThumb } from "@/lib/cloudinary";
 import { pasFotoUrl, type IsiKartu } from "@/lib/kta";
 import Barcode from "./Barcode";
 
@@ -70,6 +70,7 @@ export default function KartuBlanko({
       {blanko.gambar && (
         <img
           src={cloudinaryThumb(blanko.gambar, 2000)}
+          data-hd={cloudinaryHd(blanko.gambar, 4200)}
           alt=""
           crossOrigin="anonymous"
           draggable={false}
@@ -89,6 +90,7 @@ export default function KartuBlanko({
               {foto ? (
                 <img
                   src={pasFotoUrl(foto, 400)}
+                  data-hd={pasFotoUrl(foto, 1200, true)}
                   alt={`Pas foto ${isi.nama}`}
                   crossOrigin="anonymous"
                   draggable={false}
@@ -110,6 +112,7 @@ export default function KartuBlanko({
               {blanko.ttd ? (
                 <img
                   src={cloudinaryThumb(blanko.ttd, 800)}
+                  data-hd={cloudinaryHd(blanko.ttd, 1600, true)}
                   alt="Tanda tangan ketua"
                   crossOrigin="anonymous"
                   draggable={false}
@@ -130,6 +133,7 @@ export default function KartuBlanko({
               {blanko.stempel ? (
                 <img
                   src={cloudinaryThumb(blanko.stempel, 600)}
+                  data-hd={cloudinaryHd(blanko.stempel, 1200, true)}
                   alt="Stempel"
                   crossOrigin="anonymous"
                   draggable={false}

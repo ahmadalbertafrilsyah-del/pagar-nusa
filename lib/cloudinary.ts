@@ -166,6 +166,16 @@ export function cloudinaryThumb(url: string, width = 720): string {
 }
 
 /**
+ * Versi kualitas cetak (tanpa kompresi q_auto), dipakai saat kartu diekspor ke PDF.
+ * `png` untuk gambar transparan (TTD, stempel).
+ */
+export function cloudinaryHd(url: string, width: number, png = false): string {
+  if (!url || !url.includes("res.cloudinary.com/") || !url.includes("/image/upload/")) return url;
+  if (/\/image\/upload\/[^/]*w_\d+/.test(url)) return url;
+  return url.replace("/image/upload/", `/image/upload/${png ? "f_png" : "f_jpg"},q_100,c_limit,w_${width}/`);
+}
+
+/**
  * Menghapus aset dari Cloudinary di latar belakang (hanya berjalan jika admin sedang login).
  */
 export async function deleteFromCloudinary(urls: string | string[]): Promise<void> {

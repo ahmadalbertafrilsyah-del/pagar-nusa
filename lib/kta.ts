@@ -85,12 +85,10 @@ export function isiKartu(
 }
 
 /** Potong pas foto menjadi 3x4 dengan wajah di tengah (transformasi Cloudinary). */
-export function pasFotoUrl(url: string, width = 300): string {
+export function pasFotoUrl(url: string, width = 300, hd = false): string {
   if (!url.includes("res.cloudinary.com/") || !url.includes("/image/upload/")) return url;
-  return url.replace(
-    "/image/upload/",
-    `/image/upload/f_auto,q_auto,c_fill,ar_3:4,g_face,w_${width}/`,
-  );
+  const fmt = hd ? "f_jpg,q_100" : "f_auto,q_auto";
+  return url.replace("/image/upload/", `/image/upload/${fmt},c_fill,ar_3:4,g_face,w_${width}/`);
 }
 
 /** Isi barcode kartu: tautan pendek ke Cek Data, atau NIA saja. */
